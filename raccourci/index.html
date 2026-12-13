@@ -16,7 +16,8 @@
 <p style="font-size:14px;opacity:.7">Pour l'ajouter à l'écran d'accueil : Partager → « Sur l'écran d'accueil ».<br>Ensuite, l'icône ouvrira directement MoussHub.</p></div>
 <script>
 {const standalone=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches;const fromHome=new URLSearchParams(location.search).has('app');
-if(standalone||fromHome)location.replace(document.getElementById('go').href)}
+let seen=false;try{seen=!!localStorage.getItem('mh-seen');localStorage.setItem('mh-seen','1')}catch(e){}
+if(standalone||fromHome||seen)location.replace(document.getElementById('go').href)}
 </script>
 </body>
 </html>
