@@ -622,12 +622,14 @@ function watchDocs(sid){const fo=folderOf(S.subjects[sid]);if(!mcp||!fo||dw[sid]
   const el=document.getElementById('docs');if(el&&route()==='m-'+sid)el.innerHTML=docsHTML(sid)},{refetchInterval:900000})}catch(e){docs[sid]={err:'erreur'}}}
 /* ---------- boot ---------- */
 function migrate(){if(S.subjects.algebre){del('subjects','algebre');if(S.prog.algebre)del('prog','algebre')}
- const P=window.MH_PERSO,st=S.meta.settings||{};if(!P||(st.mig||0)>=P.mig)return;
+ const P=window.MH_PERSO,cur=(S.meta.settings||{}).mig||0;if(!P?.steps)return;const todo=P.steps.filter(x=>x.v>cur);if(!todo.length)return;
+ todo.forEach(P=>{
+ (P.delSubjects||[]).forEach(id=>{if(S.subjects[id])del('subjects',id);if(S.prog[id])del('prog',id)});
  Object.entries(P.subjects||{}).forEach(([id,o])=>{const x=S.subjects[id];if(x)put('subjects',id,{...clone(x),...o})});
  Object.entries(P.tasks||{}).forEach(([id,t],i)=>{if(!S.tasks[id])put('tasks',id,{done:false,...t,at:Date.now()+i})});
  Object.entries(P.apps||{}).forEach(([id,a],i)=>{if(!S.apps[id])put('apps',id,{dl:'',url:'',notes:'',...a,at:Date.now()+i})});
- (P.appsUpdate||[]).forEach(([id,when,o])=>{const x=S.apps[id];if(x&&x.org===when)put('apps',id,{...clone(x),...o})});
- put('meta','settings',{...clone(S.meta.settings),mig:P.mig})}
+ (P.appsUpdate||[]).forEach(([id,when,o])=>{const x=S.apps[id];if(x&&x.org===when)put('apps',id,{...clone(x),...o})})});
+ put('meta','settings',{...clone(S.meta.settings),mig:Math.max(...todo.map(x=>x.v))})}
 render(true);
 (async()=>{const cl=window.claude;if(!cl?.use){syncMsg='Hors ligne (ouvre-la depuis Claude pour synchroniser)';render();return}
  const to=setTimeout(()=>{if(!synced){syncMsg='Synchronisation lente… tes données peuvent ne pas être à jour';render()}},10000);
