@@ -96,6 +96,48 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .conf button.on i{background:var(--c)}
 .hot{color:var(--bad);font-weight:600}
 @media(max-width:600px){.ch{grid-template-columns:auto minmax(0,1fr);}.ch .conf,.ch .fb{grid-column:2}.ch .conf{justify-self:start}}
+/* chapitres */
+.chlist{display:flex;flex-direction:column}
+.chrow{display:grid;grid-template-columns:32px minmax(0,1fr) auto 14px;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.chrow:last-child{border-bottom:0}
+.chrow b{display:block;font-size:16px}.chrow small{color:var(--mut)}
+.chn{width:32px;height:32px;border-radius:10px;background:var(--cs);color:var(--c);display:grid;place-items:center;font-weight:700}
+.stp{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;border:1.5px solid var(--c);white-space:nowrap}
+.stp.s1{background:color-mix(in srgb,var(--c) 25%,transparent)}.stp.s2{background:var(--c);color:#fff}
+.chev{color:var(--mut);font-size:22px}
+@media(max-width:600px){.chrow{grid-template-columns:28px minmax(0,1fr) 12px}.chrow .stp{grid-column:2;justify-self:start;grid-row:2}.chrow .chev{grid-row:1/3;grid-column:3}}
+.seg{display:inline-flex;background:var(--bg);border-radius:12px;padding:3px;gap:2px;margin-top:6px;flex-wrap:wrap}
+.seg button{border:0;background:none;border-radius:10px;min-height:40px;padding:6px 14px;font-weight:600;font-size:14px;color:var(--mut)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.ul{margin:6px 0 0;padding-left:20px;line-height:1.5}.ul li{margin:4px 0}
+.skl{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:start;width:100%;text-align:left;border:0;background:none;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;color:inherit}
+.skl i{width:22px;height:22px;border-radius:7px;border:2px solid var(--c);display:grid;place-items:center;margin-top:1px}
+.skl.on i{background:var(--c)}.skl.on i::after{content:"";width:9px;height:5px;border:2.5px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.skl.on span{color:var(--mut)}
+/* calendrier */
+.calbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.calbar h2{margin:0;font-size:20px;text-transform:capitalize}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.wk .dcol{background:var(--card);border-radius:16px;padding:10px 8px;min-height:220px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.wk .dcol.today{outline:2px solid var(--ma)}.wk .dcol.off{opacity:.55}
+.dh{display:flex;align-items:baseline;gap:6px}.dh b{font:700 22px "Space Grotesk",sans-serif}.dh small{text-transform:capitalize}
+.today .dh b{color:var(--ma)}
+.ev{font-size:12px;border-radius:8px;padding:5px 7px;background:var(--bg);line-height:1.25}
+.ev.ex{background:var(--c);color:#fff;font-weight:700}
+.ev.rv{background:var(--cs);border-left:4px solid var(--c)}
+.ev.rv.dn{opacity:.5;text-decoration:line-through}
+@media(max-width:760px){.wk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.wk .dcol{flex:0 0 46%;scroll-snap-align:start}}
+.mo{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mo .wd{font-size:12px;font-weight:600;color:var(--mut);text-align:center;padding:4px 0}
+.mo .mc{background:var(--card);border-radius:10px;min-height:86px;padding:5px;display:flex;flex-direction:column;gap:3px;border:0;text-align:left;color:inherit;font-size:12px}
+.mo .mc.out{opacity:.35}.mo .mc.today{outline:2px solid var(--ma)}.mo .mc.off{background:var(--bg)}
+.mo .mc b{font-size:13px}
+.mb{display:block;height:6px;border-radius:3px;background:var(--c)}
+.mb.ex{height:auto;color:#fff;font-weight:700;font-size:10px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.mo .mc{min-height:64px}.mo .mc .lab{display:none}}
+.mo .lab{font-size:10px;color:var(--mut)}
+.dv .blk{padding:14px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:13px;color:var(--mut)}.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:4px;background:var(--c)}
 /* tasks */
 .task{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .ck{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0}
@@ -283,7 +325,7 @@ function vHome(){
    ${barsHTML(wd,wm,mx,goal)}</section>
   <section class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2>Avancement</h2><small>clair : cours vu · foncé : TD maîtrisés</small></div>
    ${sl.length?sl.filter(s=>(s.chapters||[]).length).map(s=>{const p=prog(s);return`<a href="#m-${esc(s.id)}" class="hb" style="text-decoration:none;${s.bloc==='maths'?'font-weight:600':''}"><span>${esc(s.short||s.name)}</span><span class="bar" style="height:${s.bloc==='maths'?14:10}px"><i class="a" style="width:${p.p1}%;background:${col(s)}"></i><i style="width:${p.p2}%;background:${col(s)}"></i></span><b>${p.pct} %</b></a>`}).join(''):'<p class="mut">Ajoute tes matières dans Cours.</p>'}</section>
-  <section class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Nouveautés</h2><a href="#mails" class="btn g s" style="text-decoration:none">Tous les mails</a></div><small>Messages non lus de l'école, de Moodle, de Teams et de LinkedIn, et tes échéances Moodle.</small><div id="news">${newsHTML()}</div></section>
+  <section class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Nouveautés</h2><a href="#mails" class="btn g s" style="text-decoration:none">Tous les mails</a></div><small>Non lus : école, Moodle, Teams, LinkedIn.</small><div id="news">${newsHTML()}</div></section>
   <section class="card" style="grid-column:1/-1" id="agenda"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Agenda</h2>${safeUrl((S.meta.settings||{}).ent)?`<a class="btn g s" href="${esc(safeUrl(S.meta.settings.ent)+'&dt='+dkey(new Date()))}" target="_blank" rel="noopener" style="text-decoration:none">Emploi du temps ENT</a>`:''}</div><div id="ag">${agendaHTML()}</div></section>
  </div>`}
 function barsHTML(wd,wm,mx,goal){const tk=dkey(new Date());return `<div class="bars">${wd.map((d,i)=>`<div><small>${wm[i]?fmtM(wm[i]).replace(' min','m'):''}</small><span class="col" style="${goal&&wm[i]>=goal?'outline:2px solid var(--ok)':''}"><i style="height:${wm[i]/mx*100}%;background:${dkey(d)===tk?'var(--ma)':'var(--ink)'};opacity:${dkey(d)===tk?1:.75}"></i></span><span class="${dkey(d)===tk?'td':''}">${esc(fmtD(d,{weekday:'short'}).replace('.',''))}</span></div>`).join('')}</div>`}
@@ -302,27 +344,66 @@ function subCard(s){const p=prog(s),ex=parseD(s.exam),n=ex?dayDiff(ex):null;
  <div class="bar"><i class="a" style="width:${p.p1}%;background:${col(s)}"></i><i style="width:${p.p2}%;background:${col(s)}"></i></div>
  <div class="row" style="justify-content:space-between"><small>${p.n?`${p.a}/${p.n} chapitres vus · ${p.b} TD maîtrisés`:'chapitres à ajouter'}${p.conf?` · confiance ${p.conf.toFixed(1)}/5`:''}</small><b>${p.pct} %</b></div></a>`}
 
+/* ---------- documents par chapitre ---------- */
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'');
+const isExam=f=>/annale|sujet|examen|exam\b|partiel|rattrap|interro|\bds\d*\b|controle/i.test(f.p+' '+f.t);
+const DK=[['Cours (CM)'],['TD et TP'],['Corrigés'],['Fiches'],['Code R']];
+function docKind(f){const t=(f.t+' '+f.p).toLowerCase();return/\.r$/i.test(f.t)?'Code R':/corr|solution/.test(t)?'Corrigés':/fiche|r[ée]sum|synth/.test(t)?'Fiches':/\btd|\btp|exercice|\bex\s*\d|[eé]nonc/.test(t)?'TD et TP':'Cours (CM)'}
+function chKeys(ch){if(ch.k&&ch.k.length)return ch.k;const m=/(?:chapitre|ch\.?|s[ée]ance|td|tp)\s*(\d+)/i.exec(ch.t);return m?[`(chap|chapitre|ch|seance|cm)0?${m[1]}(?!\\d)`]:[]}
+function chDocs(sid,ch){const d=docs[sid];if(!d||!d.f)return null;const ks=chKeys(ch).map(k=>new RegExp(k));return d.f.filter(f=>!isExam(f)&&ks.some(r=>r.test(nrm(f.p+' '+f.t))))}
+function examDocs(sid){const a=(docs[sid]?.f||[]).filter(isExam),b=(docs[sid+'@24']?.f||[]).filter(isExam);return{a,b}}
+function otherDocs(sid){const s=S.subjects[sid],d=docs[sid];if(!d||!d.f)return[];const ch=s.chapters||[];return d.f.filter(f=>!isExam(f)&&!ch.some(c=>chKeys(c).some(k=>new RegExp(k).test(nrm(f.p+' '+f.t)))))}
+const docLink=f=>{const u=safeUrl(f.u);return`<${u?`a href="${esc(u)}" target="_blank" rel="noopener"`:'div'}><span>${esc(f.t)}${f.p?` <small class="mut">· ${esc(f.p)}</small>`:''}</span><small>${esc(f.d)}</small></${u?'a':'div'}>`};
+function docsGrouped(list){if(!list.length)return'';const g={};list.forEach(f=>{const k=docKind(f);(g[k]=g[k]||[]).push(f)});return DK.map(([k])=>g[k]?`<div class="grp">${k} · ${g[k].length}</div>${g[k].map(docLink).join('')}`:'').join('')}
+const STEP=['À voir','Cours vu','TD maîtrisés'];
+const hotTxt=h=>['','tombe parfois','tombe souvent','tombe à chaque fois'][Math.min(3,h||0)];
+
+/* ---------- page matière ---------- */
 function vMatiere(id){const s0=S.subjects[id];if(!s0)return`<p class="mut">${synced?'Matière introuvable.':'Chargement…'}</p><a href="#cours">← Retour aux cours</a>`;
- const s={id,...s0},p=prog(s),pr=(S.prog[id]||{}).c||{},ex=parseD(s.exam),c=col(s);
- const drive=safeUrl(s.drive);
+ const s={id,...s0},p=prog(s),pr=(S.prog[id]||{}).c||{},ex=parseD(s.exam),c=col(s),drive=safeUrl(s.drive),chs=s.chapters||[];
+ const parts=[];chs.forEach((ch,i)=>{const pn=ch.part||'';let P=parts.find(x=>x.n===pn);if(!P)parts.push(P={n:pn,l:[]});P.l.push({ch,i})});
+ const row=({ch,i})=>{const x=pr[ch.id]||{},t=x.t||0,dl=chDocs(id,ch),sk=(ch.savoir||[]).length,skd=(x.sk||[]).length;
+  return`<a class="chrow" href="#c-${esc(id)}--${esc(ch.id)}"><span class="chn">${i+1}</span><span><b>${esc(ch.t)}</b><small>${dl?(dl.length?dl.length+' document'+(dl.length>1?'s':''):'aucun document'):docs[id]?.err?'':'…'}${sk?` · ${skd}/${sk} savoir-faire`:''}${ch.hot?` · <span class="hot">${'●'.repeat(Math.min(3,ch.hot))} ${hotTxt(ch.hot)}</span>`:''}${ch.miss?' · <span class="late">pas encore dans ton Drive</span>':''}</small></span><span class="stp s${t}">${STEP[t]}</span><span class="chev">›</span></a>`};
+ const ed=examDocs(id),sure=s.sure||[];
  return `<div style="--c:${c};--cs:${(BL[s.bloc]||BL.culture).s}"><a href="#cours" class="mut" style="text-decoration:none">← Cours</a>
  <header class="shead" style="margin-top:10px"><span class="tag" style="background:${c};color:#fff">${esc((BL[s.bloc]||BL.culture).n)}</span><h1>${esc(s.name)}</h1>
- <div class="mut">${esc(s.prof||'')}${ex?` · ${esc(s.examLabel||'examen')} ${esc(fmtD(ex,{weekday:'long',day:'numeric',month:'long'}))} à ${pad(ex.getHours())}h${pad(ex.getMinutes())} · <b style="color:var(--ink)">${dayDiff(ex)>=0?'J-'+dayDiff(ex):'passé'}</b>`:''}${s.room?` · ${esc(s.room)}`:''}${s.ects?` · ${esc(s.ects)} ECTS`:''}</div>${s.eval?`<p style="margin:8px 0 0;font-size:14px">Évaluation : <b>${esc(s.eval)}</b></p>`:''}${s.sheet?`<p style="margin:8px 0 0;font-size:14px"><b>Feuille recto-verso manuscrite autorisée</b> à l'examen : prépare-la au fil des révisions.</p>`:''}
- <div class="row" style="margin-top:14px">${drive?`<a class="btn" href="${esc(drive)}" target="_blank" rel="noopener" style="text-decoration:none">Dossier Drive</a>`:''}<button class="btn g" data-a="editsub">${ui.editSub?'Fermer':'Modifier la matière'}</button></div>
+ <div class="mut">${esc(s.prof||'')}${s.ects?` · ${esc(s.ects)} ECTS`:''}${ex?` · examen <b style="color:var(--ink)">${dayDiff(ex)>=0?'J-'+dayDiff(ex):'passé'}</b>`:''}</div>
+ <div class="row" style="margin-top:14px">${drive?`<a class="btn" href="${esc(drive)}" target="_blank" rel="noopener" style="text-decoration:none">Dossier Drive</a>`:''}${ex||sure.length||s.annales?`<a class="btn g" href="#m-${esc(id)}" data-a="toexam" style="text-decoration:none">Examen</a>`:''}<button class="btn g" data-a="editsub">${ui.editSub?'Fermer':'Modifier la matière'}</button></div>
  <div class="stats"><div><b>${p.pct} %</b><small>avancement</small></div><div><b>${p.a}/${p.n}</b><small>chapitres : cours vu</small></div><div><b>${p.b}/${p.n}</b><small>chapitres : TD maîtrisés</small></div><div><b>${p.conf?p.conf.toFixed(1):'–'}</b><small>confiance /5</small></div></div></header>
- ${ui.editSub?`<section class="card" style="margin-bottom:16px"><form class="form" data-f="savesub" data-id="${esc(id)}"><label>Nom<input id="es-name" value="${esc(s.name)}"></label><label>Nom court<input id="es-short" value="${esc(s.short||'')}"></label><label>Prof<input id="es-prof" value="${esc(s.prof||'')}"></label><label>Bloc<select id="es-bloc">${BO.map(b=>`<option value="${b}" ${b===s.bloc?'selected':''}>${BL[b].n}</option>`).join('')}</select></label><label>Examen<input id="es-exam" type="datetime-local" value="${esc(s.exam||'')}"></label><label>ECTS<input id="es-ects" type="number" step="0.5" value="${esc(s.ects??'')}"></label><label style="grid-column:1/-1">Évaluation<input id="es-eval" value="${esc(s.eval||'')}" placeholder="ex. Contrôle continu · ou Partiel 75 % + projet 25 %"></label><label style="grid-column:1/-1">Lien du dossier Drive<input id="es-drive" value="${esc(s.drive||'')}"></label><button class="btn">Enregistrer</button><button type="button" class="btn x" data-a="delsub" data-id="${esc(id)}">Supprimer la matière</button></form></section>`:''}
+ ${ui.editSub?`<section class="card" style="margin-bottom:16px"><form class="form" data-f="savesub" data-id="${esc(id)}"><label>Nom<input id="es-name" value="${esc(s.name)}"></label><label>Nom court<input id="es-short" value="${esc(s.short||'')}"></label><label>Prof<input id="es-prof" value="${esc(s.prof||'')}"></label><label>Bloc<select id="es-bloc">${BO.map(b=>`<option value="${b}" ${b===s.bloc?'selected':''}>${BL[b].n}</option>`).join('')}</select></label><label>Examen<input id="es-exam" type="datetime-local" value="${esc(s.exam||'')}"></label><label>ECTS<input id="es-ects" type="number" step="0.5" value="${esc(s.ects??'')}"></label><label style="grid-column:1/-1">Évaluation<input id="es-eval" value="${esc(s.eval||'')}" placeholder="ex. Contrôle continu · ou Partiel 80 % + CC 20 %"></label><label style="grid-column:1/-1">Lien du dossier Drive<input id="es-drive" value="${esc(s.drive||'')}"></label><button class="btn">Enregistrer</button><button type="button" class="btn x" data-a="delsub" data-id="${esc(id)}">Supprimer la matière</button></form></section>`:''}
  <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Chapitres</h2><button class="btn g s" data-a="editch">${ui.editCh?'Terminer':'Modifier'}</button></div>
- <small>Chaque chapitre passe par 2 étapes : <b>Cours vu</b> (tu as relu et compris le cours), puis <b>TD maîtrisés</b> (tu sais refaire les exercices seul). Touche le bouton pour avancer d'une étape ; une 3e fois le remet à zéro. Les 5 points = ta confiance.</small>
- ${(s.chapters||[]).map((ch,i)=>{const x=pr[ch.id]||{},t=x.t||0,f=S.fiches[id+'--'+ch.id];
-  if(ui.editCh)return `<div class="ch" style="grid-template-columns:minmax(0,1fr) auto"><input value="${esc(ch.t)}" data-ch-edit="${esc(ch.id)}" aria-label="Titre du chapitre"><div class="row" style="gap:4px"><button class="btn x" data-a="mvch" data-c="${esc(ch.id)}" data-d="-1" aria-label="Monter">↑</button><button class="btn x" data-a="mvch" data-c="${esc(ch.id)}" data-d="1" aria-label="Descendre">↓</button><button class="btn x" data-a="delch" data-c="${esc(ch.id)}">Retirer</button></div></div>`;
-  return `<div class="ch"><button class="tour t${t}" data-a="tour" data-c="${esc(ch.id)}">${['À voir','Cours vu','TD maîtrisés'][t]}</button>
-  <div><b>${esc(ch.t)}</b>${ch.hot?`<br><small class="hot">${'●'.repeat(Math.min(3,ch.hot))} ${['','tombe parfois','tombe souvent','tombe à chaque fois'][Math.min(3,ch.hot)]}</small>`:''}${ch.note?`<br><small>${esc(ch.note)}</small>`:''}</div>
-  <div class="conf" role="group" aria-label="Confiance">${[1,2,3,4,5].map(k=>`<button data-a="conf" data-c="${esc(ch.id)}" data-k="${k}" class="${(x.k||0)>=k?'on':''}" aria-label="Confiance ${k} sur 5"><i></i></button>`).join('')}</div>
-  <button class="btn ${f?'':'g'} s fb" data-a="fiche" data-c="${esc(ch.id)}">${f?'Ma fiche':'+ Fiche'}</button></div>`}).join('')||'<p class="mut">Pas encore de chapitres.</p>'}
- <form class="row" data-f="addch" style="margin-top:14px;flex-wrap:nowrap"><input id="nc" placeholder="Nouveau chapitre (ex. Ch. 3 – Théorèmes de convergence)" aria-label="Nouveau chapitre"><button class="btn">Ajouter</button></form></section>
- <section class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Documents</h2><div class="row">${safeUrl(s.drive24)?`<a class="btn g s" href="${esc(safeUrl(s.drive24))}" target="_blank" rel="noopener" style="text-decoration:none">Archives 2025-26</a>`:''}</div></div><small>Tes cours, TD et annales du dossier Drive, mis à jour automatiquement.</small><div id="docs" class="docs">${docsHTML(id)}</div></section>
- ${s.annales?`<section class="card" style="margin-top:16px"><h2>Ce qui tombe aux annales</h2><div class="md" id="ann"></div></section>`:''}
+ ${s.dnote?`<p class="late" style="font-size:14px;margin:6px 0 0">${esc(s.dnote)}</p>`:''}
+ ${ui.editCh?chs.map(ch=>`<div class="ch" style="grid-template-columns:minmax(0,1fr) auto"><input value="${esc(ch.t)}" data-ch-edit="${esc(ch.id)}" aria-label="Titre du chapitre"><div class="row" style="gap:4px"><button class="btn x" data-a="mvch" data-c="${esc(ch.id)}" data-d="-1" aria-label="Monter">↑</button><button class="btn x" data-a="mvch" data-c="${esc(ch.id)}" data-d="1" aria-label="Descendre">↓</button><button class="btn x" data-a="delch" data-c="${esc(ch.id)}">Retirer</button></div></div>`).join('')+`<form class="row" data-f="addch" style="margin-top:14px;flex-wrap:nowrap"><input id="nc" placeholder="Nouveau chapitre (ex. Chapitre 3 – Fubini)" aria-label="Nouveau chapitre"><button class="btn">Ajouter</button></form>`
+ :chs.length?parts.map(P=>`${P.n?`<div class="grp">${esc(P.n)}</div>`:''}<div class="chlist">${P.l.map(row).join('')}</div>`).join(''):'<p class="mut">Pas encore de chapitres. Touche Modifier pour en ajouter.</p>'}
+ </section>
+ <section class="card" id="exam" style="margin-top:16px"><h2>Examen</h2>
+ <div class="mut" style="font-size:15px">${ex?`${esc(s.examLabel||'Examen')} le <b style="color:var(--ink)">${esc(fmtD(ex,{weekday:'long',day:'numeric',month:'long'}))} à ${pad(ex.getHours())}h${pad(ex.getMinutes())}</b>${s.room?` · ${esc(s.room)}`:''}`:'Pas d\'examen final.'}</div>
+ ${s.eval?`<p style="margin:6px 0 0;font-size:15px">Évaluation : <b>${esc(s.eval)}</b></p>`:''}${s.sheet?`<p style="margin:6px 0 0;font-size:15px"><b>Feuille recto-verso manuscrite autorisée</b> : prépare-la au fil des révisions.</p>`:''}${s.fmt?`<p style="margin:6px 0 0;font-size:15px">${esc(s.fmt)}</p>`:''}
+ ${sure.length?`<div class="grp">Sûr de tomber</div><div class="pchips">${sure.map(x=>`<span class="pc" style="--c:${c};--cs:${(BL[s.bloc]||BL.culture).s}">${esc(x)}</span>`).join('')}</div>`:''}
+ ${s.annales?`<div class="grp">Ce qui tombe aux annales</div><div class="md" id="ann"></div>`:''}
+ <div class="grp">Annales et sujets</div><div class="docs">${!folderOf(s)?'<p class="mut">Ajoute le lien du dossier Drive pour voir les sujets ici.</p>':!docs[id]?'<p class="mut">Chargement…</p>':ed.a.length+ed.b.length?ed.a.map(docLink).join('')+(ed.b.length?`<div class="grp">Années précédentes</div>${ed.b.map(docLink).join('')}`:''):'<p class="mut">Aucun sujet trouvé dans ton Drive pour l\'instant.</p>'}</div>
+ ${safeUrl(s.drive24)?`<a class="btn g s" href="${esc(safeUrl(s.drive24))}" target="_blank" rel="noopener" style="text-decoration:none;margin-top:10px;display:inline-flex">Dossier de l'an dernier</a>`:''}</section>
+ ${(()=>{const o=otherDocs(id);return o.length?`<section class="card" style="margin-top:16px"><h2>Autres documents</h2><small>Documents du dossier Drive qui ne sont rattachés à aucun chapitre.</small><div class="docs">${docsGrouped(o)}</div></section>`:''})()}
  </div>`}
+
+/* ---------- page chapitre ---------- */
+function vChap(sid,cid){const s0=S.subjects[sid];const chs=s0?.chapters||[],i=chs.findIndex(x=>x.id===cid),ch=chs[i];
+ if(!ch)return`<p class="mut">${synced?'Chapitre introuvable.':'Chargement…'}</p><a href="#m-${esc(sid)}">← Retour</a>`;
+ const s={id:sid,...s0},c=col(s),x=((S.prog[sid]||{}).c||{})[cid]||{},t=x.t||0,dl=chDocs(sid,ch),f=S.fiches[sid+'--'+cid],sk=x.sk||[];
+ const prev=chs[i-1],next=chs[i+1];
+ return `<div style="--c:${c};--cs:${(BL[s.bloc]||BL.culture).s}"><a href="#m-${esc(sid)}" class="mut" style="text-decoration:none">← ${esc(s.name)}</a>
+ <header class="shead" style="margin-top:10px">${ch.part?`<span class="tag" style="background:${c};color:#fff">${esc(ch.part)}</span>`:''}<h1>${esc(ch.t)}</h1>
+ <div class="seg" role="group" aria-label="Étape">${STEP.map((n,k)=>`<button class="${t===k?'on':''}" data-a="setstep" data-s="${esc(sid)}" data-c="${esc(cid)}" data-v="${k}">${n}</button>`).join('')}</div>
+ <div class="row" style="margin-top:10px"><small class="mut">Confiance</small><div class="conf" role="group" aria-label="Confiance">${[1,2,3,4,5].map(k=>`<button data-a="conf" data-s="${esc(sid)}" data-c="${esc(cid)}" data-k="${k}" class="${(x.k||0)>=k?'on':''}" aria-label="Confiance ${k} sur 5"><i></i></button>`).join('')}</div></div></header>
+ <div class="grid">
+ <section class="card"><h2>Documents</h2><div class="docs">${ch.miss?`<p class="late" style="font-size:14px">${esc(ch.miss)}</p>`:''}${!folderOf(s)?'<p class="mut">Ajoute le lien du dossier Drive de la matière.</p>':dl===null?`<p class="mut">${docs[sid]?.err?'Drive indisponible ('+esc(docs[sid].err)+').':!mcp?'Disponible une fois connecté.':'Chargement…'}</p>`:dl.length?docsGrouped(dl):'<p class="mut">Aucun document trouvé pour ce chapitre dans ton Drive.</p>'}</div></section>
+ <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Ma fiche résumé</h2><button class="btn ${f?'g':''} s" data-a="fiche" data-s="${esc(sid)}" data-c="${esc(cid)}">${f?'Ouvrir':'Écrire ma fiche'}</button></div>
+ ${f?`<p class="mut" style="font-size:14px;margin:10px 0 0">${esc(plain(f.md).slice(0,220))}${f.link?' · lien PDF ajouté':''}</p>`:'<p class="mut" style="font-size:14px;margin:10px 0 0">Ta fiche à toi, en Markdown avec formules, ou le lien de ton PDF GoodNotes.</p>'}</section>
+ ${ch.tombe?.length||ch.note?`<section class="card"><h2>Ce qui tombe</h2>${ch.hot?`<p class="hot" style="margin:0 0 8px">${'●'.repeat(Math.min(3,ch.hot))} ${hotTxt(ch.hot)}</p>`:''}${ch.note?`<p style="margin:0 0 8px;font-size:15px">${esc(ch.note)}</p>`:''}<ul class="ul">${(ch.tombe||[]).map(y=>`<li>${esc(y)}</li>`).join('')}</ul></section>`:''}
+ ${ch.savoir?.length?`<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">À savoir faire</h2><small>${sk.length}/${ch.savoir.length}</small></div><small class="mut">Coche ce que tu sais faire seul, sans regarder le cours.</small>${ch.savoir.map((y,k)=>`<button class="skl ${sk.includes(k)?'on':''}" data-a="sk" data-s="${esc(sid)}" data-c="${esc(cid)}" data-v="${k}"><i></i><span>${esc(y)}</span></button>`).join('')}</section>`:''}
+ ${ch.prog?.length?`<section class="card"><h2>Au programme</h2><ul class="ul">${ch.prog.map(y=>`<li>${esc(y)}</li>`).join('')}</ul></section>`:''}
+ </div>
+ <div class="row" style="justify-content:space-between;margin-top:18px">${prev?`<a class="btn g" href="#c-${esc(sid)}--${esc(prev.id)}" style="text-decoration:none">‹ ${esc(prev.t.slice(0,32))}</a>`:'<span></span>'}${next?`<a class="btn g" href="#c-${esc(sid)}--${esc(next.id)}" style="text-decoration:none">${esc(next.t.slice(0,32))} ›</a>`:'<span></span>'}</div></div>`}
 
 function taskRow(t){const s=S.subjects[t.sub];return `<div class="task ${t.done?'done':''}"><button class="ck ${t.done?'on':''}" data-a="tdone" data-id="${esc(t.id)}" aria-label="Terminer"><i></i></button>
  <div><span class="tt">${esc(t.title)}</span><br><small>${t.kind?`<span class="tag">${esc(KINDS[t.kind]||t.kind)}</span> `:''}${s?`<span style="color:${col(s)};font-weight:600">${esc(subName(t.sub))}</span> · `:''}${dueLabel(t.due)}${t.cal===true?' · rappel agenda':''}</small></div>
@@ -520,27 +601,61 @@ function todayCard(){const P=buildPlan();lastPlan=P;const td=P.days[0]&&P.days[0
  if(!td&&!done.length)return'';
  return `<section class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Programme de révision du jour</h2><a href="#planning" class="btn g s" style="text-decoration:none">Tout le planning</a></div><small>${td?td.items.length+done.length:done.length} créneaux de ${fmtM(dur)}${td&&td.cls?' · jour de cours':''}</small>
  ${done.map(x=>blkHTML({...x,done:true},0,true)).join('')}${td?td.items.map((x,i)=>blkHTML(x,i,true)).join(''):''}${td&&!td.items.length&&!done.length?'<p class="mut">Repos aujourd\'hui.</p>':''}</section>`}
-function vPlanning(){const P=buildPlan();lastPlan=P;const st=S.meta.settings||{},tk=dkey(new Date());
- const tot=P.days.reduce((a,d)=>a+d.items.length,0),left=P.left.reduce((a,x)=>a+x.n,0);
- return `<div class="top"><h1>Planning de révision</h1><span class="sync">${esc(syncMsg)}</span></div>
- <p class="mut" style="margin-top:-8px">Calculé à partir de tes dates d'examen, de ton emploi du temps CY Tech, de ton avancement (cours vus, TD maîtrisés), de ta confiance et de ce qui tombe aux annales. Les maths pèsent plus lourd, et encore plus tes matières prioritaires. Tu travailles matière par matière : les TD d'abord, puis les annales. Il se recalcule tout seul à chaque fois que tu avances.</p>
- <div class="grid" style="margin-bottom:16px"><section class="card"><span class="disp" style="font-size:40px;font-weight:700">${tot}</span><br><small>créneaux prévus d'ici les partiels</small></section>
- <section class="card" style="${left?'background:var(--ma-s)':''}"><span class="disp" style="font-size:40px;font-weight:700">${left}</span><br><small>${left?'créneaux qui ne rentrent pas : ajoute des créneaux ou marque moins de jours off':'tout rentre dans le planning'}</small>${left?`<p style="margin:8px 0 0;font-size:14px">${P.left.map(x=>esc(x.s.short||x.s.name)+' : '+x.n).join(' · ')}</p>`:''}</section>
- <section class="card"><form class="form" data-f="plancfg"><label>Créneaux un jour de cours<input id="pc-c" type="number" min="0" max="8" value="${esc(st.slotsClass??2)}"></label><label>Créneaux un jour libre<input id="pc-f" type="number" min="0" max="8" value="${esc(st.slotsFree??4)}"></label><label>Durée d'un créneau (min)<input id="pc-m" type="number" min="15" step="15" value="${esc(st.slotMin??90)}"></label><label class="row" style="grid-column:1/-1;font-size:15px"><input id="pc-mma" type="checkbox" ${st.mma!==false?'checked':''} style="width:auto;min-height:0"> MMA le lundi et le jeudi : un créneau de moins ces jours-là</label><button class="btn g">Appliquer</button></form></section></div>
- <section class="card">${P.days.map(d=>`<div class="pday ${d.k===tk?'today':''}"><div><b>${esc(fmtD(d.d,{weekday:'short',day:'numeric',month:'short'}))}</b><br><small>${d.off?'jour off':d.exT.length?'examen':d.cls?'cours':'libre'}</small><br><button class="btn x" style="padding:4px 0;min-height:32px;font-size:13px" data-a="poff" data-k="${d.k}">${d.off?'Remettre':'Jour off'}</button></div>
- <div>${d.exT.length?`<div style="margin-bottom:6px">${d.exT.map(e=>`<span class="tag" style="background:${col(e.s)};color:#fff">Examen ${esc(e.s.short||e.s.name)} ${pad(e.d.getHours())}h${pad(e.d.getMinutes())}</span>`).join(' ')}</div>`:''}<div class="pchips">${d.items.map(x=>{const s=S.subjects[x.sid];return`<span class="pc" style="--c:${s?col(s):'var(--mut)'};--cs:${(BL[s?.bloc]||BL.culture).s}"><b>${esc(s?.short||'')}</b> · ${esc(x.lab)}</span>`}).join('')||(d.off?'':'<small class="mut">libre : repos ou avance ce que tu veux</small>')}</div></div></div>`).join('')||'<p class="mut">Plus d\'examen à venir.</p>'}</section>`}
+let agendaAll=[];
+const PV=[['jour','Jour'],['semaine','Semaine'],['mois','Mois'],['liste','Liste']];
+function dInfo(d,P){const k=dkey(d),pd=P.days.find(x=>x.k===k)||{},st=S.meta.settings||{};
+ return{k,d,items:pd.items||[],done:(S.days[k]||{}).done||[],exT:exams().filter(e=>dkey(e.d)===k),ev:agendaAll.filter(x=>dkey(x.d)===k&&!/EXAMEN/i.test(x.t)).sort((a,b)=>a.d-b.d),off:(st.off||[]).includes(k),cls:classDays.has(k)}}
+const sv=s=>`--c:${s?col(s):'var(--mut)'};--cs:${(BL[s?.bloc]||BL.culture).s}`;
+const hm=d=>pad(d.getHours())+'h'+pad(d.getMinutes());
+function pAnchor(){return ui.pd?parseD(ui.pd):sod(new Date())}
+function vWeek(P){const a=pAnchor(),m=new Date(a);m.setDate(a.getDate()-((a.getDay()+6)%7));const tk=dkey(new Date());
+ return`<div class="wk">${[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);const x=dInfo(d,P);
+  return`<div class="dcol ${x.k===tk?'today':''} ${x.off?'off':''}" data-a="pday" data-k="${x.k}"><div class="dh"><small>${esc(fmtD(d,{weekday:'short'}).replace('.',''))}</small><b>${d.getDate()}</b></div>
+  ${x.exT.map(e=>`<div class="ev ex" style="${sv(e.s)}">Examen ${esc(e.s.short||e.s.name)} · ${hm(e.d)}</div>`).join('')}
+  ${x.ev.map(e=>`<div class="ev">${e.all?'':`<b>${hm(e.d)}</b> `}${esc(e.t)}</div>`).join('')}
+  ${x.done.map(it=>{const s=S.subjects[it.sid];return`<div class="ev rv dn" style="${sv(s)}"><b>${esc(s?.short||'')}</b><br>${esc(it.lab)}</div>`}).join('')}
+  ${x.items.map(it=>{const s=S.subjects[it.sid];return`<div class="ev rv" style="${sv(s)}"><b>${esc(s?.short||'')}</b><br>${esc(it.lab)}</div>`}).join('')}
+  ${x.off?'<small class="mut">jour off</small>':''}</div>`}).join('')}</div>`}
+function vMonth(P){const a=pAnchor(),f=new Date(a.getFullYear(),a.getMonth(),1),st=new Date(f);st.setDate(1-((f.getDay()+6)%7));const tk=dkey(new Date());const cells=[];
+ for(let d=new Date(st);cells.length<42;d.setDate(d.getDate()+1)){cells.push(new Date(d));if(cells.length%7===0&&d.getMonth()!==a.getMonth()&&d>f)break}
+ return`<div class="mo">${['lun','mar','mer','jeu','ven','sam','dim'].map(x=>`<div class="wd">${x}</div>`).join('')}${cells.map(d=>{const x=dInfo(d,P),all=[...x.done,...x.items],sh=all.slice(0,4);
+  return`<button class="mc ${d.getMonth()!==a.getMonth()?'out':''} ${x.k===tk?'today':''} ${x.off?'off':''}" data-a="pday" data-k="${x.k}"><b>${d.getDate()}</b>
+  ${x.exT.map(e=>`<span class="mb ex" style="${sv(e.s)}">${esc(e.s.short||e.s.name)}</span>`).join('')}
+  ${sh.map(it=>{const s=S.subjects[it.sid];return`<span style="${sv(s)}"><span class="mb"></span><span class="lab">${esc(s?.short||'')}</span></span>`}).join('')}${all.length>4?`<span class="lab">+${all.length-4}</span>`:''}${x.cls&&!all.length&&!x.exT.length?'<span class="lab">cours</span>':''}</button>`}).join('')}</div>`}
+function vDay(P){const d=pAnchor(),x=dInfo(d,P),tk=dkey(new Date()),isT=x.k===tk,dur=+((S.meta.settings||{}).slotMin||90);
+ return`<div class="grid dv"><section class="card">${x.exT.length?x.exT.map(e=>`<div class="ev ex" style="${sv(e.s)};font-size:16px;padding:12px;margin-bottom:8px">Examen ${esc(e.s.name)} à ${hm(e.d)}${e.s.room?` · ${esc(e.s.room)}`:''}</div>`).join(''):''}
+ <h2>Révisions</h2><small>${x.off?'Jour off':`${x.items.length+x.done.length} créneau${x.items.length+x.done.length>1?'x':''} de ${fmtM(dur)}`}${x.cls?' · jour de cours':''}</small>
+ ${x.done.map(it=>blkHTML({...it,done:true},0,isT)).join('')}${x.items.map((it,i)=>blkHTML(it,i,isT)).join('')}${!x.items.length&&!x.done.length?`<p class="mut">${x.off?'Repos.':dayDiff(d)<0?'Rien de noté ce jour-là.':'Libre : repos ou avance ce que tu veux.'}</p>`:''}
+ ${dayDiff(d)>=0?`<button class="btn g s" style="margin-top:12px" data-a="poff" data-k="${x.k}">${x.off?'Remettre ce jour':'Marquer jour off'}</button>`:''}</section>
+ <section class="card"><h2>Agenda</h2>${x.ev.length?x.ev.map(e=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><b style="width:56px">${e.all?'Journée':hm(e.d)}</b><span>${esc(e.t)}${e.loc?` <small>· ${esc(e.loc)}</small>`:''}</span></div>`).join(''):`<p class="mut">${agenda===null?'Chargement…':'Rien dans ton agenda ce jour-là.'}</p>`}</section></div>`}
+function vList(P){const tk=dkey(new Date());return`<section class="card">${P.days.map(d=>`<div class="pday ${d.k===tk?'today':''}"><div><b>${esc(fmtD(d.d,{weekday:'short',day:'numeric',month:'short'}))}</b><br><small>${d.off?'jour off':d.exT.length?'examen':d.cls?'cours':'libre'}</small><br><button class="btn x" style="padding:4px 0;min-height:32px;font-size:13px" data-a="poff" data-k="${d.k}">${d.off?'Remettre':'Jour off'}</button></div>
+ <div>${d.exT.length?`<div style="margin-bottom:6px">${d.exT.map(e=>`<span class="tag" style="background:${col(e.s)};color:#fff">Examen ${esc(e.s.short||e.s.name)} ${hm(e.d)}</span>`).join(' ')}</div>`:''}<div class="pchips">${d.items.map(x=>{const s=S.subjects[x.sid];return`<span class="pc" style="${sv(s)}"><b>${esc(s?.short||'')}</b> · ${esc(x.lab)}</span>`}).join('')||(d.off?'':'<small class="mut">libre : repos ou avance ce que tu veux</small>')}</div></div></div>`).join('')||'<p class="mut">Plus d\'examen à venir.</p>'}</section>`}
+function vPlanning(){const P=buildPlan();lastPlan=P;const st=S.meta.settings||{},v=ui.pv||'semaine',a=pAnchor();
+ const tot=P.days.reduce((x,d)=>x+d.items.length,0),left=P.left.reduce((x,y)=>x+y.n,0);
+ let lab='';if(v==='jour')lab=fmtD(a,{weekday:'long',day:'numeric',month:'long'});else if(v==='mois')lab=fmtD(a,{month:'long',year:'numeric'});else if(v==='semaine'){const m=new Date(a);m.setDate(a.getDate()-((a.getDay()+6)%7));const e=new Date(m);e.setDate(m.getDate()+6);lab=`${fmtD(m,{day:'numeric',month:'short'})} – ${fmtD(e,{day:'numeric',month:'short'})}`}else lab="D'ici les partiels";
+ const exs=exams().filter(e=>e.d>new Date());
+ return `<div class="top"><h1>Planning</h1><span class="sync">${esc(syncMsg)}</span></div>
+ <p class="mut" style="margin-top:-8px">${tot} créneaux de révision prévus d'ici les partiels${left?` · <span class="late">${left} ne rentrent pas (${P.left.map(x=>esc(x.s.short||x.s.name)+' : '+x.n).join(', ')})</span>`:' · tout rentre'}. Il se recalcule à chaque fois que tu avances.</p>
+ <div class="calbar"><div class="seg" role="group" aria-label="Vue">${PV.map(([k,n])=>`<button class="${v===k?'on':''}" data-a="pv" data-v="${k}">${n}</button>`).join('')}</div>
+ ${v!=='liste'?`<div class="row" style="gap:6px"><button class="btn g s" data-a="pnav" data-v="-1" aria-label="Précédent">‹</button><button class="btn g s" data-a="pnav" data-v="0">Aujourd'hui</button><button class="btn g s" data-a="pnav" data-v="1" aria-label="Suivant">›</button></div>`:''}</div>
+ <div class="calbar" style="margin-top:-4px"><h2>${esc(lab)}</h2></div>
+ ${v==='jour'?vDay(P):v==='mois'?vMonth(P):v==='liste'?vList(P):vWeek(P)}
+ ${exs.length?`<div class="legend">${exs.map(e=>`<span style="${sv(e.s)}"><i></i>${esc(e.s.short||e.s.name)} · ${esc(fmtD(e.d,{day:'numeric',month:'short'}))}</span>`).join('')}</div>`:''}
+ <details class="card" style="margin-top:16px"><summary style="font-weight:600;cursor:pointer">Réglages du planning</summary><form class="form" data-f="plancfg" style="margin-top:12px"><label>Créneaux un jour de cours<input id="pc-c" type="number" min="0" max="8" value="${esc(st.slotsClass??2)}"></label><label>Créneaux un jour libre<input id="pc-f" type="number" min="0" max="8" value="${esc(st.slotsFree??4)}"></label><label>Durée d'un créneau (min)<input id="pc-m" type="number" min="15" step="15" value="${esc(st.slotMin??90)}"></label><label class="row" style="grid-column:1/-1;font-size:15px"><input id="pc-mma" type="checkbox" ${st.mma!==false?'checked':''} style="width:auto;min-height:0"> MMA le lundi et le jeudi : un créneau de moins ces jours-là</label><button class="btn g">Appliquer</button></form>
+ <p class="mut" style="font-size:14px">Calculé à partir de tes dates d'examen, de ton emploi du temps, de ton avancement, de ta confiance et de ce qui tombe aux annales. Les maths pèsent plus lourd. Tu travailles matière par matière : les TD d'abord, puis les annales.</p></details>`}
 /* ---------- render ---------- */
 let pending=false;
 function route(){return(location.hash||'#accueil').slice(1)||'accueil'}
 function busy(){const a=document.activeElement;return a&&main.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'}
 function render(force){if(!force&&busy()){pending=true;return}pending=false;const r=route();
- document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',r===a.dataset.r||(r.startsWith('m-')&&a.dataset.r==='cours')||(a.dataset.r==='plus'&&(MORE.some(([k])=>k===r)||r.startsWith('n-')))||(a.dataset.r==='notes'&&r.startsWith('n-'))));
- main.innerHTML=r.startsWith('n-')?vNote(r.slice(2)):r==='notes'?vNotes():r==='cartes'?vCartes():r==='moyennes'?vMoyennes():r==='planning'?vPlanning():r==='cours'?vCours():r.startsWith('m-')?vMatiere(r.slice(2)):r==='taches'?vTaches():r==='chrono'?vChrono():r==='carriere'?vCarriere():r==='mails'?vMails():vHome();
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',r===a.dataset.r||((r.startsWith('m-')||r.startsWith('c-'))&&a.dataset.r==='cours')||(a.dataset.r==='plus'&&(MORE.some(([k])=>k===r)||r.startsWith('n-')))||(a.dataset.r==='notes'&&r.startsWith('n-'))));
+ main.innerHTML=r.startsWith('n-')?vNote(r.slice(2)):r==='notes'?vNotes():r==='cartes'?vCartes():r==='moyennes'?vMoyennes():r==='planning'?vPlanning():r==='cours'?vCours():r.startsWith('m-')?vMatiere(r.slice(2)):r.startsWith('c-')?vChap(...r.slice(2).split('--')):r==='taches'?vTaches():r==='chrono'?vChrono():r==='carriere'?vCarriere():r==='mails'?vMails():vHome();
  if(r==='mails')watchMails();
  if(r.startsWith('n-'))setupNote(r.slice(2));
  if(r==='accueil')watchNews();
- if(r.startsWith('m-'))watchDocs(r.slice(2));
- const ann=document.getElementById('ann');if(ann){const s=S.subjects[r.slice(2)];renderMd(ann,s?.annales||'')}}
+ if(r==='planning'){const t=main.querySelector('.wk .today');if(t)t.parentNode.scrollLeft=t.offsetLeft-t.parentNode.offsetLeft}
+ if(r.startsWith('m-')||r.startsWith('c-'))watchDocs(r.slice(2).split('--')[0]);
+ const ann=document.getElementById('ann');if(ann){const s=S.subjects[r.slice(2).split('--')[0]];renderMd(ann,s?.annales||'')}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&nCur)flushNote(nCur)});
 addEventListener('pagehide',()=>{if(nCur)flushNote(nCur)});
 main.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!busy())render()},400));
@@ -567,7 +682,7 @@ async function remind(t,id){if(!mcp||!t.due)return;const d=parseD(t.due);d.setDa
  try{await mcp.callTool('Google Calendar','create_event',{summary:'Rappel : '+t.title+' (pour demain)',startTime:k+'T18:00:00',endTime:k+'T18:15:00',description:'Échéance demain'+(t.sub?' · '+subName(t.sub):'')+' — ajouté depuis MoussHub',overrideReminders:[{method:'popup',minutes:0},{method:'popup',minutes:120}]});
   const cur=S.tasks[id];if(cur)put('tasks',id,{...clone(cur),cal:true});toast('Rappel ajouté à Google Agenda')}catch(e){toast('Rappel non créé ('+(e?.code||'erreur')+')')}}
 document.addEventListener('mousedown',e=>{if(e.target.closest('.ntools button'))e.preventDefault()});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,r=route(),sid=r.slice(2);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,r=route(),sid=b.dataset.s||r.slice(2).split('--')[0];
  if(a==='close'){if(b.classList.contains('ov')&&e.target!==b)return;document.getElementById('ov').innerHTML='';if(rev){rev=null;render(true)}return}
  e.preventDefault();
  const ov=document.getElementById('ov');
@@ -575,6 +690,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'tour':setProg(sid,b.dataset.c,x=>({...x,t:((x.t||0)+1)%3}));break;
  case'conf':setProg(sid,b.dataset.c,x=>({...x,k:x.k===+b.dataset.k?0:+b.dataset.k}));break;
  case'fiche':openFiche(sid,b.dataset.c,false);break;
+ case'setstep':setProg(sid,b.dataset.c,x=>({...x,t:+b.dataset.v}));break;
+ case'sk':setProg(sid,b.dataset.c,x=>{const v=+b.dataset.v,l=x.sk||[];return{...x,sk:l.includes(v)?l.filter(y=>y!==v):[...l,v]}});break;
+ case'toexam':document.getElementById('exam')?.scrollIntoView({behavior:'smooth'});break;
+ case'newsall':ui.newsAll=!ui.newsAll;{const el=document.getElementById('news');if(el)el.innerHTML=newsHTML()}break;
  case'fedit':openFiche(ov.dataset.s,ov.dataset.c,true);break;
  case'fsave':{const k=b.dataset.s+'--'+b.dataset.c;put('fiches',k,{md:document.getElementById('f-md').value,link:document.getElementById('f-link').value.trim(),at:Date.now()});openFiche(b.dataset.s,b.dataset.c,false);toast('Fiche enregistrée');break}
  case'editch':{if(ui.editCh){const s=clone(S.subjects[sid]);let ch=false;document.querySelectorAll('[data-ch-edit]').forEach(i=>{const c=s.chapters.find(x=>x.id===i.dataset.chEdit);if(c&&i.value.trim()&&c.t!==i.value.trim()){c.t=i.value.trim();ch=true}});ui.editCh=false;if(ch)put('subjects',sid,s);else render(true)}else{ui.editCh=true;render(true)}break}
@@ -595,6 +714,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   else if(it.k==='conf')setProg(it.sid,it.cid,x=>({...x,k:Math.max(x.k||0,4)}));
   else if(it.k==='ann'){const p=clone(S.prog[it.sid]);p.ann=(p.ann||0)+1;put('prog',it.sid,p)}
   toast('Bien joué !');break}
+ case'pv':ui.pv=b.dataset.v;render(true);break;
+ case'pnav':{const v=ui.pv||'semaine',d=pAnchor(),n=+b.dataset.v;if(!n){ui.pd='';render(true);break}if(v==='jour')d.setDate(d.getDate()+n);else if(v==='semaine')d.setDate(d.getDate()+7*n);else{d.setDate(1);d.setMonth(d.getMonth()+n)}ui.pd=dkey(d);render(true);break}
+ case'pday':ui.pv='jour';ui.pd=b.dataset.k;render(true);scrollTo(0,0);break;
  case'poff':{const st=clone(S.meta.settings);st.off=st.off||[];const k=b.dataset.k;st.off=st.off.includes(k)?st.off.filter(x=>x!==k):[...st.off,k];put('meta','settings',st);break}
  case'gdel':del('grades',b.dataset.id);break;
  case'ct':ui.ct=b.dataset.v;render(true);break;
@@ -681,16 +803,18 @@ function watchNews(){if(!mcp)return;
   else if(ev?.type==='error')moodle={err:ev.error?.code||'erreur'};const el=document.getElementById('news');if(el)el.innerHTML=newsHTML()},{refetchInterval:1800000})}catch(e){moodle={err:'erreur'}}}
 function newsHTML(){const st=S.meta.settings||{};let h='';
  if(!mcp)return'<p class="mut">Disponible une fois connecté.</p>';
- h+=news===null?'<p class="mut">Chargement…</p>':news.err?`<p class="mut">Gmail indisponible (${esc(news.err)}).</p>`:news.t.length?news.t.map(t=>{const[s,c]=srcOf(t),u=safeUrl(t.url);return`<${u?`a href="${esc(u)}" target="_blank" rel="noopener"`:'div'} class="news"><span class="src ${c}">${s}</span><span><b>${esc(t.from)}</b> · ${esc(t.subj||'(sans objet)')}</span><small>${esc(t.date)}</small></${u?'a':'div'}>`}).join(''):'<p class="mut">Aucun message non lu de l\'école, de Moodle, de Teams ou de LinkedIn.</p>';
+ h+=news===null?'<p class="mut">Chargement…</p>':news.err?`<p class="mut">Gmail indisponible (${esc(news.err)}).</p>`:news.t.length?news.t.slice(0,ui.newsAll?8:3).map(t=>{const[s,c]=srcOf(t),u=safeUrl(t.url);return`<${u?`a href="${esc(u)}" target="_blank" rel="noopener"`:'div'} class="news"><span class="src ${c}">${s}</span><span><b>${esc(t.from)}</b> · ${esc(t.subj||'(sans objet)')}</span><small>${esc(t.date)}</small></${u?'a':'div'}>`}).join(''):'<p class="mut">Aucun message non lu de l\'école, de Moodle, de Teams ou de LinkedIn.</p>';
  h+='<div class="grp">Échéances Moodle</div>';
  if(!st.moodleIcs||ui.msEdit)h+=`<p class="mut" style="font-size:14px;margin:4px 0 8px">Sur Moodle : <b>Calendrier</b> → <b>Importer ou exporter des calendriers</b> → <b>Exporter le calendrier</b> → « Tous les événements » + « Récents et 60 prochains jours » → <b>Obtenir l'adresse URL du calendrier</b>, puis colle le lien ici.</p><form class="row" data-f="setms"><input id="ms-url" value="${esc(st.moodleIcs||'')}" placeholder="https://cours.cyu.fr/calendar/export_execute.php?…" style="flex:1;min-width:200px"><button class="btn s">Brancher</button></form>`;
- else{const l=moodle===null?null:moodle.err?moodle:moodle.l.filter(x=>x.d>new Date(Date.now()-864e5)).slice(0,8);
-  h+=l===null?'<p class="mut">Chargement…</p>':l.err?`<p class="mut">Moodle indisponible (${esc(l.err)}). <button class="btn x" data-a="linkms">Changer le lien</button></p>`:l.length?l.map(x=>`<div class="news">${x.isNew?'<span class="src new">Nouveau</span>':x.chg?'<span class="src chg">Modifié</span>':'<span class="src">Moodle</span>'}<span><b>${esc(x.t)}</b>${x.cat?` <small>· ${esc(x.cat)}</small>`:''}</span><small>${esc(fmtD(x.d,{weekday:'short',day:'numeric',month:'short'}))} ${pad(x.d.getHours())}h${pad(x.d.getMinutes())}</small></div>`).join('')+'<button class="btn x" data-a="linkms" style="margin-top:4px">Changer le lien Moodle</button>':'<p class="mut">Aucune échéance Moodle à venir.</p>'}
+ else{const l=moodle===null?null:moodle.err?moodle:moodle.l.filter(x=>x.d>new Date(Date.now()-864e5)).slice(0,ui.newsAll?10:3);
+  h+=l===null?'<p class="mut">Chargement…</p>':l.err?`<p class="mut">Moodle indisponible (${esc(l.err)}). <button class="btn x" data-a="linkms">Changer le lien</button></p>`:l.length?l.map(x=>`<div class="news">${x.isNew?'<span class="src new">Nouveau</span>':x.chg?'<span class="src chg">Modifié</span>':'<span class="src">Moodle</span>'}<span><b>${esc(x.t)}</b>${x.cat?` <small>· ${esc(x.cat)}</small>`:''}</span><small>${esc(fmtD(x.d,{weekday:'short',day:'numeric',month:'short'}))} ${pad(x.d.getHours())}h${pad(x.d.getMinutes())}</small></div>`).join('')+(ui.newsAll?'<button class="btn x" data-a="linkms" style="margin-top:4px">Changer le lien Moodle</button>':''):'<p class="mut">Aucune échéance Moodle à venir.</p>'}
+ const more=(news?.t?.length||0)>3||(moodle?.l?.filter(x=>x.d>new Date(Date.now()-864e5)).length||0)>3;
+ if(more||ui.newsAll)h+=`<button class="btn g s" data-a="newsall" style="margin-top:10px">${ui.newsAll?'Voir moins':'Voir plus'}</button>`;
  return h}
-function watchAgenda(){const s=new Date(),e=new Date();e.setDate(s.getDate()+40);const src={};
+function watchAgenda(){const s=new Date(),e=new Date();s.setDate(s.getDate()-7);e.setDate(e.getDate()+60);const src={};
  const cals=[''].concat((S.meta.settings||{}).cyCal?[S.meta.settings.cyCal]:[]);
- const merge=()=>{const all=[].concat(...Object.values(src).filter(Array.isArray));const errs=Object.values(src).filter(x=>x&&x.err);
-  classDays=new Set(all.filter(x=>!x.all&&/cours|– CM|– TD|– TP|CM\b|TD\b|TP\b/i.test(x.t)&&!/EXAMEN/i.test(x.t)).map(x=>dkey(x.d)));
+ const merge=()=>{const sn=new Set(),all=[].concat(...Object.values(src).filter(Array.isArray)).filter(x=>{const k=x.t+'|'+x.d.getTime();if(sn.has(k))return false;sn.add(k);return true});const errs=Object.values(src).filter(x=>x&&x.err);
+  agendaAll=all;classDays=new Set(all.filter(x=>!x.all&&/cours|– CM|– TD|– TP|CM\b|TD\b|TP\b/i.test(x.t)&&!/EXAMEN/i.test(x.t)).map(x=>dkey(x.d)));
   agenda=all.length||!errs.length?{ev:all.filter(x=>x.all?dayDiff(x.d)>=0:x.d>new Date(Date.now()-36e5)).filter(x=>dayDiff(x.d)<=7).sort((a,b)=>a.d-b.d)}:{err:errs[0].err};
   const el=document.getElementById('ag');if(el)el.innerHTML=agendaHTML();if(route()==='planning'||route()==='accueil')render()};
  cals.forEach(c=>{const inp={startTime:dkey(s)+'T00:00:00',endTime:dkey(e)+'T23:59:00',orderBy:'startTime',pageSize:250};if(c)inp.calendarId=c;
@@ -699,16 +823,13 @@ function watchAgenda(){const s=new Date(),e=new Date();e.setDate(s.getDate()+40)
    else if(ev?.type==='error')src[c]={err:ev.error?.code||'erreur'};merge()},{refetchInterval:600000})}catch(er){src[c]={err:'erreur'};merge()}})}
 
 let docs={};const dw={};
-const KIND=[['Annales et examens',/annale|exam|partiel|interro|rattrap|sujet|\bDS\b/i],['Fiches',/fiche|synth|r[ée]sum/i],['TD et TP',/\bTD|\bTP|exercice|application|corrig/i],['Cours',/./]];
-function docsHTML(sid){const s=S.subjects[sid];if(!folderOf(s))return'<p class="mut">Ajoute le lien du dossier Drive (Modifier la matière) pour voir tes documents ici.</p>';if(!mcp)return'<p class="mut">Tes documents Drive s\'afficheront ici une fois la connexion acceptée.</p>';const d=docs[sid];if(!d)return'<p class="mut">Chargement…</p>';if(d.err)return`<p class="mut">Drive indisponible (${esc(d.err)}).</p>`;if(!d.f.length)return'<p class="mut">Dossier vide pour l\'instant.</p>';
- const g={};d.f.forEach(f=>{const k=KIND.find(([,r])=>r.test(f.t))[0];(g[k]=g[k]||[]).push(f)});
- return KIND.map(([k])=>g[k]?`<div class="grp">${k} · ${g[k].length}</div>${g[k].map(f=>{const u=safeUrl(f.u);return`<${u?`a href="${esc(u)}" target="_blank" rel="noopener"`:'div'}><span>${esc(f.t)}</span><small>${esc(f.d)}</small></${u?'a':'div'}>`}).join('')}`:'').join('')}
 const folderOf=s=>{const m=/folders\/([\w-]+)/.exec(s?.drive||'');return m?m[1]:''};
-function watchDocs(sid){const fo=folderOf(S.subjects[sid]);if(!mcp||!fo||dw[sid]===fo)return;dw[sid]=fo;
- try{mcp.watchTool('Google Drive','search_files',{query:`'${fo}' in ancestors and mimeType != 'application/vnd.google-apps.folder'`,orderBy:'modifiedTime desc',pageSize:80,excludeContentSnippets:true},ev=>{
-  if(ev?.type==='data'){const p=ev.result?.payload||{};const seen=new Set();docs[sid]={f:(p.files||[]).filter(f=>{const k=f.title+f.fileSize;if(seen.has(k))return false;seen.add(k);return true}).map(f=>({t:String(f.title||'').replace(/\.pdf$/i,''),u:f.viewUrl,d:f.modifiedTime?fmtD(new Date(f.modifiedTime),{day:'numeric',month:'short'}):''}))}}
-  else if(ev?.type==='error')docs[sid]={err:ev.error?.code||'erreur'};
-  const el=document.getElementById('docs');if(el&&route()==='m-'+sid)el.innerHTML=docsHTML(sid)},{refetchInterval:900000})}catch(e){docs[sid]={err:'erreur'}}}
+function watchFolder(key,fo){if(!mcp||!fo||dw[key]===fo)return;dw[key]=fo;
+ try{mcp.watchTool('Google Drive','search_files',{query:`'${fo}' in ancestors and mimeType != 'application/vnd.google-apps.folder'`,orderBy:'modifiedTime desc',pageSize:100,excludeContentSnippets:true},ev=>{
+  if(ev?.type==='data'){const p=ev.result?.payload||{};const seen=new Set();docs[key]={f:(p.files||[]).filter(f=>{const k=f.title+f.fileSize;if(seen.has(k))return false;seen.add(k);return true}).map(f=>({t:String(f.title||'').replace(/\.pdf$/i,''),p:f.path||'',u:f.viewUrl,d:f.modifiedTime?fmtD(new Date(f.modifiedTime),{day:'numeric',month:'short'}):''}))}}
+  else if(ev?.type==='error')docs[key]={err:ev.error?.code||'erreur'};
+  const r=route();if(r.startsWith('m-')||r.startsWith('c-'))render()},{refetchInterval:900000})}catch(e){docs[key]={err:'erreur'}}}
+function watchDocs(sid){const s=S.subjects[sid];watchFolder(sid,folderOf(s));const m=/folders\/([\w-]+)/.exec(s?.drive24||'');if(m)watchFolder(sid+'@24',m[1])}
 /* ---------- boot ---------- */
 function migrate(){if(S.subjects.algebre){del('subjects','algebre');if(S.prog.algebre)del('prog','algebre')}
  const P=window.MH_PERSO,cur=(S.meta.settings||{}).mig||0;if(!P?.steps)return;const todo=P.steps.filter(x=>x.v>cur);if(!todo.length)return;

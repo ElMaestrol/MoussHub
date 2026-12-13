@@ -118,20 +118,20 @@ function driveList(query) {
   const m = /'([\w-]+)' in ancestors/.exec(query || '');
   if (!m) return JSON.stringify({ files: [] });
   const out = [];
-  const walk = (folder, depth) => {
+  const walk = (folder, depth, path) => {
     const files = folder.getFiles();
-    while (files.hasNext() && out.length < 200) {
+    while (files.hasNext() && out.length < 250) {
       const f = files.next();
-      out.push({ title: f.getName(), viewUrl: f.getUrl(), modifiedTime: f.getLastUpdated().toISOString(), fileSize: String(f.getSize()) });
+      out.push({ title: f.getName(), path: path, viewUrl: f.getUrl(), modifiedTime: f.getLastUpdated().toISOString(), fileSize: String(f.getSize()) });
     }
     if (depth < 3) {
       const subs = folder.getFolders();
-      while (subs.hasNext()) walk(subs.next(), depth + 1);
+      while (subs.hasNext()) { const sf = subs.next(); walk(sf, depth + 1, path ? path + ' / ' + sf.getName() : sf.getName()); }
     }
   };
-  walk(DriveApp.getFolderById(m[1]), 0);
+  walk(DriveApp.getFolderById(m[1]), 0, '');
   out.sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
-  return JSON.stringify({ files: out.slice(0, 80) });
+  return JSON.stringify({ files: out.slice(0, 200) });
 }
 
 /* Calendrier Moodle (lien d'export iCal de cours.cyu.fr) */
