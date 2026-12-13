@@ -5,7 +5,7 @@
  */
 
 const DATA_NAME = 'MoussHub – données.json';
-const COLS = ['subjects', 'prog', 'fiches', 'tasks', 'days', 'grades', 'apps', 'meta'];
+const COLS = ['subjects', 'prog', 'fiches', 'tasks', 'days', 'grades', 'apps', 'meta', 'notes', 'cards'];
 const SEED = __SEED__;
 
 function doGet() {

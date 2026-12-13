@@ -144,8 +144,22 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .gch button{border:0;background:none;width:30px;height:30px;color:var(--mut)}
 .app2{background:var(--bg);border-radius:16px;padding:14px;margin-bottom:10px}
 .app2 select{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
+.nt{display:block;text-align:left;width:100%;border:0;background:var(--card);border-radius:18px;padding:16px;border-left:6px solid var(--c,var(--line));cursor:pointer}
+.nt h3{font-size:17px;margin:0 0 6px}.nt p{margin:0;color:var(--mut);font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.ntg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.deck{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.deck>i{align-self:stretch;border-radius:4px}
+.fc{background:var(--card);border-radius:22px;padding:clamp(18px,4vw,32px);min-height:180px;display:grid;align-content:center;text-align:center;font-size:19px;border-top:6px solid var(--c,var(--ma))}
+.fc .md{text-align:left}.fc.bk{margin-top:12px;border-top:0;background:var(--card2)}
+.fcr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.cl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.box{font-size:12px;color:var(--mut)}
+nav .mo{display:none}
+.more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.more a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:16px;background:var(--card);text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;text-align:center}
+.more svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:899px){
  .app{grid-template-columns:minmax(0,1fr)}
+ nav .mx{display:none}nav .mo{display:flex}
  nav{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;padding:6px max(8px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:var(--bg);z-index:10;overflow-x:auto;gap:0}
  .brand{display:none}
  nav a{flex:1 0 58px;flex-direction:column;gap:2px;font-size:13px;padding:6px 4px;justify-content:center}
@@ -164,10 +178,13 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
  <a href="#cours" data-r="cours"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/></svg>Cours</a>
  <a href="#taches" data-r="taches"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Tâches</a>
  <a href="#planning" data-r="planning"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h4M7 17h7"/></svg>Planning</a>
- <a href="#chrono" data-r="chrono"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Chrono</a>
- <a href="#notes" data-r="notes"><svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M2 20h20"/></svg>Notes</a>
- <a href="#carriere" data-r="carriere"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Carrière</a>
- <a href="#mails" data-r="mails"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mails</a>
+ <a href="#notes" data-r="notes" class="mx"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Notes</a>
+ <a href="#cartes" data-r="cartes" class="mx"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="15" height="13" rx="2"/><path d="M7 4h13a2 2 0 0 1 2 2v10"/></svg>Flashcards</a>
+ <a href="#chrono" data-r="chrono" class="mx"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Chrono</a>
+ <a href="#moyennes" data-r="moyennes" class="mx"><svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M2 20h20"/></svg>Moyennes</a>
+ <a href="#carriere" data-r="carriere" class="mx"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Carrière</a>
+ <a href="#mails" data-r="mails" class="mx"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mails</a>
+ <a href="#" data-a="more" data-r="plus" class="mo"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Plus</a>
 </nav>
 <main id="main"><p class="mut">Chargement de MoussHub…</p></main>
 </div>
@@ -194,9 +211,9 @@ const BL={maths:{n:'Maths',c:'var(--ma)',s:'var(--ma-s)'},info:{n:'Info',c:'var(
 const BO=['maths','info','culture'];
 const KINDS={devoir:'Devoir',projet:'Projet',revision:'Révision',admin:'Admin',stage:'Stage',perso:'Perso'};
 const STAT=['Idée','À préparer','Envoyée','Entretien','Acceptée','Refusée'];
-const COLS=['subjects','prog','fiches','tasks','days','grades','apps','meta'];
+const COLS=['subjects','prog','fiches','tasks','days','grades','apps','meta','notes','cards'];
 const S={};COLS.forEach(c=>S[c]={});
-const ui={tf:'all',showDone:false,editCh:false,editSub:false,ct:'stage',mf:'inbox',chronoSub:''};
+const ui={nf:'all',cf:'all',deck:'',showDone:false,editCh:false,editSub:false,ct:'stage',mf:'inbox',chronoSub:''};
 let db=null,mcp=null,synced=false,syncMsg='Connexion…';
 
 /* ---------- store ---------- */
@@ -321,7 +338,7 @@ function vChrono(){const tm=S.meta.timer||{},on=!!tm.start,sl=subs();if(!ui.chro
 const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)};
 
 function avgOf(sid){const g=Object.entries(S.grades).map(([id,v])=>({id,...v})).filter(x=>x.sub===sid);let w=0,t=0;g.forEach(x=>{const ww=+x.w||1;w+=ww;t+=ww*+x.v});return{g,avg:w?t/w:null}}
-function vNotes(){const sl=subs();
+function vMoyennes(){const sl=subs();
  return `<div class="top"><h1>Notes et moyennes</h1><span class="sync">${esc(syncMsg)}</span></div>
  <p class="mut" style="margin-top:-8px">Chaque UE doit être ≥ 10/20 (pas de compensation entre UE) et chaque matière ≥ 6/20 (note seuil).</p>
  <section class="card" style="margin-bottom:16px"><form class="form" data-f="addgrade"><label>Matière<select id="g-sub">${sl.map(s=>`<option value="${esc(s.id)}">${esc(s.short||s.name)}</option>`).join('')}</select></label><label>Épreuve<input id="g-lab" placeholder="ex. Partiel, CC TP" required></label><label>Note /20<input id="g-val" type="number" step="0.25" min="0" max="20" required></label><label>Coef dans la matière<input id="g-w" type="number" step="0.05" min="0" value="1"></label><button class="btn">Ajouter</button></form></section>
@@ -332,12 +349,80 @@ function vNotes(){const sl=subs();
   ${ue!==null&&ue<10?`<p class="late">UE non validée pour l'instant : il manque ${(10-ue).toFixed(2)} point(s) de moyenne.</p>`:''}${warn.length?`<p class="late">Sous la note seuil de 6 : ${esc(warn.join(', '))}</p>`:''}
   <div style="overflow-x:auto"><table><thead><tr><th>Matière et notes</th><th>ECTS</th><th>Moy.</th></tr></thead><tbody>${rows}</tbody></table></div></section>`}).join('')}`}
 
-function vCarriere(){const l=Object.entries(S.apps).map(([id,v])=>({id,...v})).filter(a=>(a.type||'stage')===ui.ct);
+function vCarriere(){const l=Object.entries(S.apps).map(([id,v])=>({id,...v})).filter(a=>(a.type||'stage')===ui.ct);const li=safeUrl((S.meta.settings||{}).linkedin);
  return `<div class="top"><h1>Stage et mobilité</h1><span class="sync">${esc(syncMsg)}</span></div>
+ <section class="card" style="margin-bottom:16px;border-left:6px solid #0a66c2"><div class="row" style="justify-content:space-between"><div class="row"><span style="color:#0a66c2;display:inline-flex">${LI_SVG.replace('<svg','<svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"')}</span><div><b>LinkedIn</b><br><small class="mut">${li?'Ton profil, en un clic':'Ajoute le lien de ton profil pour l\'ouvrir d\'ici'}</small></div></div>
+ ${li&&!ui.editLi?`<div class="row"><a class="btn s" href="${esc(li)}" target="_blank" rel="noopener" style="text-decoration:none;background:#0a66c2;color:#fff">Mon profil</a><a class="btn g s" href="https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(ui.ct==='stage'?'stage finance':'exchange student')}&location=France" target="_blank" rel="noopener" style="text-decoration:none">Offres</a><a class="btn g s" href="https://www.linkedin.com/messaging/" target="_blank" rel="noopener" style="text-decoration:none">Messages</a><button class="btn x" data-a="editli">Modifier</button></div>`
+ :`<form class="row" data-f="setli" style="flex:1;min-width:260px"><input id="li-url" value="${esc(li)}" placeholder="https://www.linkedin.com/in/ton-profil" style="flex:1"><button class="btn s">Enregistrer</button></form>`}</div></section>
  <div class="chips" style="margin-bottom:14px"><button class="chip ${ui.ct==='stage'?'on':''}" data-a="ct" data-v="stage">Stages</button><button class="chip ${ui.ct==='mobilite'?'on':''}" data-a="ct" data-v="mobilite">Mobilité internationale</button></div>
  <section class="card" style="margin-bottom:16px"><form class="form" data-f="addapp"><label>${ui.ct==='stage'?'Entreprise':'Université'}<input id="a-org" required></label><label>${ui.ct==='stage'?'Poste':'Programme'}<input id="a-role"></label><label>Lieu<input id="a-loc"></label><label>Statut<select id="a-st">${STAT.map(s=>`<option>${s}</option>`).join('')}</select></label><label>Date limite<input id="a-dl" type="date"></label><label>Lien<input id="a-url" placeholder="https://…"></label><label style="grid-column:1/-1">Notes<input id="a-notes"></label><button class="btn">Ajouter</button></form></section>
  ${l.length?`<div class="grid">${STAT.map(st=>{const a=l.filter(x=>(x.st||'Idée')===st);if(!a.length)return'';return`<section class="card"><h3 style="margin-bottom:10px">${st} <small>${a.length}</small></h3>${a.map(x=>`<div class="app2"><b>${esc(x.org)}</b>${x.role?' · '+esc(x.role):''}<br><small>${esc(x.loc||'')}${x.dl?' · limite '+dueLabel(x.dl):''}</small>${x.notes?`<p style="margin:6px 0;font-size:14px">${esc(x.notes)}</p>`:''}
  <div class="row" style="margin-top:8px"><select data-ast="${esc(x.id)}" aria-label="Statut">${STAT.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</select>${safeUrl(x.url)?`<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener" class="btn g s" style="text-decoration:none">Ouvrir</a>`:''}<button class="btn x" data-a="adel" data-id="${esc(x.id)}">Supprimer</button></div></div>`).join('')}</section>`}).join('')}</div>`:'<div class="empty">Rien ici pour l\'instant.</div>'}`}
+
+/* ---------- notes ---------- */
+const notesL=()=>Object.entries(S.notes).map(([id,v])=>({id,...v})).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||(b.up||b.at||0)-(a.up||a.at||0));
+const plain=md=>String(md||'').replace(/\$\$[\s\S]+?\$\$/g,'[formule]').replace(/[#>*_`]/g,'').trim();
+const subOpts=(sel,none)=>(none?`<option value="">${none}</option>`:'')+subs().map(s=>`<option value="${esc(s.id)}" ${s.id===sel?'selected':''}>${esc(s.short||s.name)}</option>`).join('');
+function vNotes(){const l=notesL(),used=[...new Set(l.map(n=>n.sub).filter(x=>x&&S.subjects[x]))];
+ const f=ui.nf,ls=l.filter(n=>f==='all'||(f==='none'?!n.sub||!S.subjects[n.sub]:n.sub===f));
+ return `<div class="top"><h1>Notes</h1><button class="btn" data-a="nnew">Nouvelle note</button></div>
+ ${l.length?`<div class="row" style="margin-bottom:12px"><input id="n-q" type="search" placeholder="Rechercher dans tes notes…" aria-label="Rechercher" style="flex:1;min-width:200px"></div>
+ <div class="chips" style="margin-bottom:16px"><button class="chip ${f==='all'?'on':''}" data-a="nf" data-v="all">Toutes · ${l.length}</button>${used.map(id=>`<button class="chip ${f===id?'on':''}" data-a="nf" data-v="${esc(id)}">${esc(subName(id))}</button>`).join('')}${l.some(n=>!n.sub||!S.subjects[n.sub])?`<button class="chip ${f==='none'?'on':''}" data-a="nf" data-v="none">Perso</button>`:''}</div>
+ <div class="ntg">${ls.map(n=>{const s=S.subjects[n.sub];return`<button class="nt" data-a="nopen" data-id="${esc(n.id)}" data-q="${esc((n.t+' '+plain(n.md)).toLowerCase())}" style="--c:${s?col(s):'var(--line)'}"><h3>${n.pin?'★ ':''}${esc(n.t||'Sans titre')}</h3><p>${esc(plain(n.md).slice(0,220))}</p><small class="mut" style="display:block;margin-top:8px">${s?esc(s.short||s.name)+' · ':''}${esc(fmtD(new Date(n.up||n.at||Date.now()),{day:'numeric',month:'short'}))}</small></button>`}).join('')}</div>`
+ :`<div class="empty">Pas encore de note. Une idée, une formule, un truc à ne pas oublier : touche <b>Nouvelle note</b>.</div>`}`}
+function openNote(id,edit){const n=id?S.notes[id]||{}:{};const ov=document.getElementById('ov');const s=S.subjects[n.sub];
+ ov.innerHTML=`<div class="ov" data-a="close"><div class="md-box" style="--c:${s?col(s):'var(--ma)'}">
+ ${edit?`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${id?'Modifier la note':'Nouvelle note'}</h2><button class="btn x" data-a="close" aria-label="Fermer">✕</button></div>
+  <div class="form" style="margin-top:12px"><label style="grid-column:span 2">Titre<input id="n-t" value="${esc(n.t||'')}" placeholder="ex. Idée projet Python"></label><label>Matière<select id="n-sub">${subOpts(n.sub||(ui.nf!=='all'&&ui.nf!=='none'?ui.nf:''),'Perso / aucune')}</select></label></div>
+  <p class="mut" style="font-size:14px;margin:10px 0 0">Markdown : **gras**, - listes, # titre. Maths : $x^2$, $$\\sum_n u_n$$.</p>
+  <div class="ed"><textarea id="n-md" aria-label="Contenu">${esc(n.md||'')}</textarea><div class="md card" id="n-prev"></div></div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-a="nsave" data-id="${esc(id||'')}">Enregistrer</button><button class="btn g" data-a="${id?'nopen':'close'}" data-id="${esc(id||'')}">Annuler</button></div>`
+ :`<div class="row" style="justify-content:space-between"><div><small>${s?esc(s.name):'Perso'}</small><h2 style="margin:2px 0 0">${n.pin?'★ ':''}${esc(n.t||'Sans titre')}</h2></div><div class="row"><button class="btn g s" data-a="npin" data-id="${esc(id)}">${n.pin?'Désépingler':'Épingler'}</button><button class="btn g s" data-a="nedit" data-id="${esc(id)}">Modifier</button><button class="btn x" data-a="close" aria-label="Fermer">✕</button></div></div>
+  <div class="md" id="n-view" style="margin-top:14px"></div>
+  <div class="row" style="justify-content:space-between;margin-top:16px"><small class="mut">Modifiée le ${esc(new Date(n.up||n.at||Date.now()).toLocaleString('fr-FR'))}</small><button class="btn x" data-a="ndel" data-id="${esc(id)}">Supprimer</button></div>`}</div></div>`;
+ if(edit){const ta=document.getElementById('n-md'),pv=document.getElementById('n-prev');let d;const up=()=>renderMd(pv,ta.value);up();ta.addEventListener('input',()=>{clearTimeout(d);d=setTimeout(up,250)});(id?ta:document.getElementById('n-t')).focus()}
+ else renderMd(document.getElementById('n-view'),n.md||'')}
+
+/* ---------- flashcards ---------- */
+const GAP=[0,1,3,7,14,30];
+const cardsL=()=>Object.entries(S.cards).map(([id,v])=>({id,...v}));
+const isDue=c=>!c.due||c.due<=dkey(new Date());
+let rev=null;
+function vCartes(){const l=cardsL(),sl=subs(),due=l.filter(isDue);
+ const decks=sl.map(s=>({s,c:l.filter(x=>x.sub===s.id)})).filter(d=>d.c.length);
+ const perso=l.filter(x=>!S.subjects[x.sub]);
+ const deckRow=(id,name,color,c)=>{const d=c.filter(isDue).length,open=ui.deck===id;return`<div class="deck"><i style="background:${color}"></i><div><b>${esc(name)}</b><br><small class="mut">${c.length} carte${c.length>1?'s':''} · ${d?`<b style="color:var(--ink)">${d} à revoir</b>`:'rien à revoir aujourd\'hui'}</small></div><div class="row"><button class="btn g s" data-a="deck" data-v="${esc(id)}">${open?'Fermer':'Voir'}</button><button class="btn s" data-a="rev" data-v="${esc(id)}" ${c.length?'':'disabled'}>Réviser</button></div></div>
+  ${open?`<div style="padding:4px 0 12px 18px">${c.map(x=>`<div class="cl"><span>${esc(plain(x.f).slice(0,120))} <span class="box">· niveau ${x.box||1}${x.due&&!isDue(x)?' · revient le '+esc(fmtD(parseD(x.due),{day:'numeric',month:'short'})):''}</span></span><span class="row"><button class="btn x" data-a="cedit" data-id="${esc(x.id)}">Modifier</button><button class="btn x" data-a="cdel" data-id="${esc(x.id)}" aria-label="Supprimer">✕</button></span></div>`).join('')}</div>`:''}`};
+ return `<div class="top"><div><h1>Flashcards</h1><small>Formules, définitions, théorèmes : un peu chaque jour.</small></div>${due.length?`<button class="btn" data-a="rev" data-v="all">Réviser tout · ${due.length}</button>`:''}</div>
+ <div class="grid">
+ <section class="card"><h2>Nouvelle carte</h2><form class="form" data-f="addcard" style="grid-template-columns:minmax(0,1fr)"><label>Matière<select id="c-sub">${subOpts(ui.cf!=='all'?ui.cf:'','Perso / aucune')}</select></label><label>Question (recto)<textarea id="c-f" required style="min-height:90px" placeholder="ex. Énoncé du théorème de convergence dominée"></textarea></label><label>Réponse (verso)<textarea id="c-b" style="min-height:120px" placeholder="Maths : $f_n \\to f$ p.p., $|f_n|\\le g$ intégrable…"></textarea></label><button class="btn">Ajouter la carte</button></form></section>
+ <section class="card"><h2>Mes paquets</h2>${decks.length||perso.length?decks.map(d=>deckRow(d.s.id,d.s.short||d.s.name,col(d.s),d.c)).join('')+(perso.length?deckRow('perso','Perso','var(--mut)',perso):''):'<p class="mut">Ajoute ta première carte : elle rejoint automatiquement le paquet de sa matière.</p>'}
+ <p class="mut" style="font-size:13px;margin-top:14px">Répétition espacée : une carte sue revient dans 1, 3, 7, 14 puis 30 jours ; une carte ratée revient dans la séance.</p></section>
+ </div>`}
+function startRev(v){let q=cardsL().filter(c=>v==='all'?true:v==='perso'?!S.subjects[c.sub]:c.sub===v);const d=q.filter(isDue);q=(d.length?d:q).sort(()=>Math.random()-.5);
+ if(!q.length){toast('Aucune carte');return}rev={q:q.map(c=>c.id),i:0,show:false,ok:0,n:q.length};showRev()}
+function showRev(){const ov=document.getElementById('ov');if(!rev)return;
+ if(rev.i>=rev.q.length){ov.innerHTML=`<div class="ov" data-a="close"><div class="md-box" style="max-width:520px;text-align:center"><h2>Séance terminée</h2><p>${rev.n} carte${rev.n>1?'s':''} révisée${rev.n>1?'s':''}. Bien joué !</p><button class="btn" data-a="close">Fermer</button></div></div>`;rev=null;render(true);return}
+ const c=S.cards[rev.q[rev.i]];if(!c){rev.i++;return showRev()}const s=S.subjects[c.sub];
+ ov.innerHTML=`<div class="ov" data-a="close"><div class="md-box" style="max-width:720px;--c:${s?col(s):'var(--mut)'}"><div class="row" style="justify-content:space-between"><small>${s?esc(s.short||s.name):'Perso'} · ${rev.i+1} / ${rev.q.length}</small><button class="btn x" data-a="close" aria-label="Fermer">✕</button></div>
+ <div class="fc" style="margin-top:10px"><div class="md" id="fc-f"></div></div>
+ ${rev.show?`<div class="fc bk"><div class="md" id="fc-b"></div></div><div class="fcr"><button class="btn g" data-a="rate" data-v="0">À revoir</button><button class="btn g" data-a="rate" data-v="1">Difficile</button><button class="btn" data-a="rate" data-v="2" style="background:var(--ok)">Je savais</button></div>`
+ :`<button class="btn" data-a="flip" style="width:100%;margin-top:14px">Voir la réponse</button>`}</div></div>`;
+ renderMd(document.getElementById('fc-f'),c.f);if(rev.show)renderMd(document.getElementById('fc-b'),c.b||'*(pas de réponse)*')}
+function rate(v){const id=rev.q[rev.i],c=clone(S.cards[id]);const box=c.box||1;let nb=box;
+ if(v===0){nb=1;rev.q.push(id)}else if(v===2)nb=Math.min(5,box+1);
+ const d=new Date();d.setDate(d.getDate()+(v===0?0:v===1?1:GAP[nb]));put('cards',id,{...c,box:nb,due:dkey(d),seen:Date.now()});rev.i++;rev.show=false;showRev()}
+function editCard(id){const c=S.cards[id];if(!c)return;const ov=document.getElementById('ov');
+ ov.innerHTML=`<div class="ov" data-a="close"><div class="md-box" style="max-width:720px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Modifier la carte</h2><button class="btn x" data-a="close" aria-label="Fermer">✕</button></div>
+ <div class="form" style="grid-template-columns:minmax(0,1fr);margin-top:12px"><label>Matière<select id="ce-sub">${subOpts(c.sub,'Perso / aucune')}</select></label><label>Question<textarea id="ce-f" style="min-height:90px">${esc(c.f)}</textarea></label><label>Réponse<textarea id="ce-b" style="min-height:120px">${esc(c.b||'')}</textarea></label></div>
+ <div class="row" style="margin-top:12px"><button class="btn" data-a="csave" data-id="${esc(id)}">Enregistrer</button><button class="btn g" data-a="close">Annuler</button></div></div></div>`}
+
+/* ---------- menu Plus (mobile) ---------- */
+const MORE=[['notes','Notes'],['cartes','Flashcards'],['chrono','Chrono'],['moyennes','Moyennes'],['carriere','Carrière'],['mails','Mails']];
+function openMore(){const ic=r=>document.querySelector(`#nav a[data-r="${r}"] svg`)?.outerHTML||'';const li=safeUrl((S.meta.settings||{}).linkedin);
+ document.getElementById('ov').innerHTML=`<div class="ov" data-a="close" style="align-items:end"><div class="md-box" style="max-width:520px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Plus</h2><button class="btn x" data-a="close" aria-label="Fermer">✕</button></div>
+ <div class="more">${MORE.map(([r,n])=>`<a href="#${r}" data-a="go">${ic(r)}${n}</a>`).join('')}${li?`<a href="${esc(li)}" target="_blank" rel="noopener">${LI_SVG}LinkedIn</a>`:''}</div></div></div>`}
+const LI_SVG='<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg>';
 
 let mails=null,mw=null;
 function vMails(){const F={inbox:'Boîte de réception',ecole:'École',unread:'Non lus'};
@@ -397,8 +482,8 @@ let pending=false;
 function route(){return(location.hash||'#accueil').slice(1)||'accueil'}
 function busy(){const a=document.activeElement;return a&&main.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'}
 function render(force){if(!force&&busy()){pending=true;return}pending=false;const r=route();
- document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',r===a.dataset.r||(r.startsWith('m-')&&a.dataset.r==='cours')));
- main.innerHTML=r==='planning'?vPlanning():r==='cours'?vCours():r.startsWith('m-')?vMatiere(r.slice(2)):r==='taches'?vTaches():r==='chrono'?vChrono():r==='notes'?vNotes():r==='carriere'?vCarriere():r==='mails'?vMails():vHome();
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',r===a.dataset.r||(r.startsWith('m-')&&a.dataset.r==='cours')||(a.dataset.r==='plus'&&MORE.some(([k])=>k===r))));
+ main.innerHTML=r==='notes'?vNotes():r==='cartes'?vCartes():r==='moyennes'?vMoyennes():r==='planning'?vPlanning():r==='cours'?vCours():r.startsWith('m-')?vMatiere(r.slice(2)):r==='taches'?vTaches():r==='chrono'?vChrono():r==='carriere'?vCarriere():r==='mails'?vMails():vHome();
  if(r==='mails')watchMails();
  if(r.startsWith('m-'))watchDocs(r.slice(2));
  const ann=document.getElementById('ann');if(ann){const s=S.subjects[r.slice(2)];renderMd(ann,s?.annales||'')}}
@@ -426,7 +511,7 @@ async function remind(t,id){if(!mcp||!t.due)return;const d=parseD(t.due);d.setDa
  try{await mcp.callTool('Google Calendar','create_event',{summary:'Rappel : '+t.title+' (pour demain)',startTime:k+'T18:00:00',endTime:k+'T18:15:00',description:'Échéance demain'+(t.sub?' · '+subName(t.sub):'')+' — ajouté depuis MoussHub',overrideReminders:[{method:'popup',minutes:0},{method:'popup',minutes:120}]});
   const cur=S.tasks[id];if(cur)put('tasks',id,{...clone(cur),cal:true});toast('Rappel ajouté à Google Agenda')}catch(e){toast('Rappel non créé ('+(e?.code||'erreur')+')')}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,r=route(),sid=r.slice(2);
- if(a==='close'){if(b.classList.contains('ov')&&e.target!==b)return;document.getElementById('ov').innerHTML='';return}
+ if(a==='close'){if(b.classList.contains('ov')&&e.target!==b)return;document.getElementById('ov').innerHTML='';if(rev){rev=null;render(true)}return}
  e.preventDefault();
  const ov=document.getElementById('ov');
  switch(a){
@@ -458,11 +543,30 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'ct':ui.ct=b.dataset.v;render(true);break;
  case'adel':del('apps',b.dataset.id);break;
  case'mf':ui.mf=b.dataset.v;mails=null;stopMails();render(true);break;
+ case'more':openMore();break;
+ case'go':ov.innerHTML='';location.hash=b.getAttribute('href');break;
+ case'editli':ui.editLi=true;render(true);break;
+ case'nnew':openNote('',true);break;
+ case'nopen':if(b.dataset.id)openNote(b.dataset.id,false);else ov.innerHTML='';break;
+ case'nedit':openNote(b.dataset.id,true);break;
+ case'nsave':{const id=b.dataset.id||uid(),o=S.notes[id]||{},t=document.getElementById('n-t').value.trim(),md=document.getElementById('n-md').value;if(!t&&!md.trim()){ov.innerHTML='';break}
+  put('notes',id,{...clone(o),t:t||plain(md).split('\n')[0].slice(0,60)||'Sans titre',md,sub:document.getElementById('n-sub').value,at:o.at||Date.now(),up:Date.now()});openNote(id,false);toast('Note enregistrée');break}
+ case'npin':{const n=S.notes[b.dataset.id];if(n){put('notes',b.dataset.id,{...clone(n),pin:!n.pin});openNote(b.dataset.id,false)}break}
+ case'ndel':if(b.dataset.armed){del('notes',b.dataset.id);ov.innerHTML='';toast('Note supprimée')}else{b.dataset.armed=1;b.textContent='Confirmer la suppression';b.style.color='var(--bad)'}break;
+ case'nf':ui.nf=b.dataset.v;render(true);break;
+ case'deck':ui.deck=ui.deck===b.dataset.v?'':b.dataset.v;render(true);break;
+ case'rev':startRev(b.dataset.v);break;
+ case'flip':if(rev){rev.show=true;showRev()}break;
+ case'rate':if(rev)rate(+b.dataset.v);break;
+ case'cedit':editCard(b.dataset.id);break;
+ case'csave':{const c=S.cards[b.dataset.id];if(c){put('cards',b.dataset.id,{...clone(c),sub:document.getElementById('ce-sub').value,f:document.getElementById('ce-f').value.trim()||c.f,b:document.getElementById('ce-b').value.trim()});ov.innerHTML='';toast('Carte modifiée')}break}
+ case'cdel':if(b.dataset.armed)del('cards',b.dataset.id);else{b.dataset.armed=1;b.textContent='Supprimer ?';b.style.color='var(--bad)'}break;
  }});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.ects){const s=S.subjects[t.dataset.ects];if(s)put('subjects',t.dataset.ects,{...clone(s),ects:t.value===''?null:+t.value})}
  if(t.dataset.ast){const a=S.apps[t.dataset.ast];if(a)put('apps',t.dataset.ast,{...clone(a),st:t.value})}});
-addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('ov').innerHTML=''});
+addEventListener('keydown',e=>{if(e.key==='Escape'){document.getElementById('ov').innerHTML='';if(rev){rev=null;render(true)}}});
+document.addEventListener('input',e=>{if(e.target.id==='n-q'){const q=e.target.value.toLowerCase().trim();document.querySelectorAll('.nt').forEach(n=>{n.style.display=!q||n.dataset.q.includes(q)?'':'none'})}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f,v=id=>(document.getElementById(id)?.value||'').trim();
  switch(f){
  case'quick':{const t=v('q-title');if(!t)return;const d=new Date();d.setDate(d.getDate()+1);put('tasks',uid(),{title:t,kind:'devoir',due:dkey(d),done:false,at:Date.now()});break}
@@ -474,6 +578,8 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.datas
  case'plancfg':put('meta','settings',{...clone(S.meta.settings),slotsClass:+v('pc-c'),slotsFree:+v('pc-f'),slotMin:+v('pc-m')||90});toast('Planning mis à jour');break;
  case'goal':put('meta','settings',{...clone(S.meta.settings),goal:+v('g-min')||0});toast('Objectif enregistré');break;
  case'addgrade':{const x={sub:v('g-sub'),l:v('g-lab'),v:+v('g-val'),w:+v('g-w')||1};if(!x.l||isNaN(x.v))return;put('grades',uid(),x);break}
+ case'setli':{const u=v('li-url');if(u&&!safeUrl(u)){toast('Le lien doit commencer par https://');return}ui.editLi=false;put('meta','settings',{...clone(S.meta.settings),linkedin:u});toast(u?'LinkedIn enregistré':'LinkedIn retiré');break}
+ case'addcard':{const f=v('c-f');if(!f)return;ui.cf=v('c-sub')||'all';put('cards',uid(),{sub:v('c-sub'),f,b:v('c-b'),box:1,due:dkey(new Date()),at:Date.now()});toast('Carte ajoutée');break}
  case'addapp':{put('apps',uid(),{type:ui.ct,org:v('a-org'),role:v('a-role'),loc:v('a-loc'),st:v('a-st'),dl:v('a-dl'),url:v('a-url'),notes:v('a-notes'),at:Date.now()});break}
  }
  render(true)});
@@ -512,12 +618,13 @@ function watchDocs(sid){const fo=folderOf(S.subjects[sid]);if(!mcp||!fo||dw[sid]
   else if(ev?.type==='error')docs[sid]={err:ev.error?.code||'erreur'};
   const el=document.getElementById('docs');if(el&&route()==='m-'+sid)el.innerHTML=docsHTML(sid)},{refetchInterval:900000})}catch(e){docs[sid]={err:'erreur'}}}
 /* ---------- boot ---------- */
+function migrate(){if(S.subjects.algebre){del('subjects','algebre');if(S.prog.algebre)del('prog','algebre')}}
 render(true);
 (async()=>{const cl=window.claude;if(!cl?.use){syncMsg='Hors ligne (ouvre-la depuis Claude pour synchroniser)';render();return}
  const to=setTimeout(()=>{if(!synced){syncMsg='Synchronisation lente… tes données peuvent ne pas être à jour';render()}},10000);
  try{db=await cl.use('db')}catch(e){db=null}
  if(!db){clearTimeout(to);syncMsg='Synchronisation indisponible';render();}
- else{let n=0;COLS.forEach(c=>{let first=true;db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});S[c]=o;if(first&&!snap.metadata.fromCache){first=false;if(++n===COLS.length){synced=true;clearTimeout(to);syncMsg='Synchronisé'}}render()},err=>{clearTimeout(to);syncMsg='Erreur de synchronisation ('+(err?.code||'?')+')';render()})})}
+ else{let n=0;COLS.forEach(c=>{let first=true;db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});S[c]=o;if(first&&!snap.metadata.fromCache){first=false;if(++n===COLS.length){synced=true;clearTimeout(to);syncMsg='Synchronisé';migrate()}}render()},err=>{clearTimeout(to);syncMsg='Erreur de synchronisation ('+(err?.code||'?')+')';render()})})}
  try{mcp=await cl.use('mcp')}catch(e){mcp=null}
  if(mcp){const go=()=>{watchAgenda();render()};let w=0;const iv=setInterval(()=>{if(synced||++w>16){clearInterval(iv);go()}},250)}
 })();

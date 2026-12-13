@@ -3,7 +3,7 @@
    mais branchées sur ton compte Google. */
 {
 const run = (fn, ...args) => new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...args));
-const COLS = ['subjects', 'prog', 'fiches', 'tasks', 'days', 'grades', 'apps', 'meta'];
+const COLS = ['subjects', 'prog', 'fiches', 'tasks', 'days', 'grades', 'apps', 'meta', 'notes', 'cards'];
 let cache = null, loading = null;
 const listeners = {};
 const snap = (c, fromCache) => {
