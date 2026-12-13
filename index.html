@@ -365,7 +365,7 @@ function buildPlan(){const st=S.meta.settings||{},sc=+(st.slotsClass??2),sf=+(st
  const cap=[];for(let d=new Date(t0);d<last;d.setDate(d.getDate()+1)){const k=dkey(d),exT=ex.filter(e=>dkey(e.d)===k);let n=off.includes(k)?0:exT.length?2:classDays.has(k)?sc:sf;if(k===tk)n=new Date().getHours()>=22?0:Math.max(0,n-todayDone);cap.push(n)}
  const need=Object.values(Q).reduce((a,q)=>a+q.u.length+q.ann,0),have=cap.reduce((a,b)=>a+b,0),ratio=have?Math.min(1,need/have*1.15):1;let di=0;
  for(let d=new Date(t0);d<last;d.setDate(d.getDate()+1)){const k=dkey(d),isOff=off.includes(k),exT=ex.filter(e=>dkey(e.d)===k),cls=classDays.has(k);
-  let n=cap[di++];if(n)n=Math.max(1,Math.round(n*ratio));
+  let n=cap[di++];if(n)n=Math.min(n,Math.max(1,Math.ceil(n*ratio)));
   const items=[];
   for(let i=0;i<n;i++){const dd0=q=>Math.round((sod(q.d)-d)/864e5);const cand=Object.values(Q).filter(q=>sod(q.d)>d&&(q.u.length||(q.ann&&dd0(q)<=7)));if(!cand.length)break;
    const dd=q=>Math.max(1,Math.round((sod(q.d)-d)/864e5));let best=null,bs=-1;
