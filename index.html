@@ -6,6 +6,9 @@
 <title>MoussHub</title>
 <meta name="claude:search" content="Tableau de bord d'études personnel pour une école d'ingénieur : compte à rebours des partiels, matières avec chapitres et suivi 1er et 2e tour, niveau de confiance, fiches de révision en Markdown et LaTeX. Tâches et projets avec rappels, chrono d'étude avec statistiques de la semaine, calcul des moyennes par UE, suivi des candidatures de stage et de mobilité, derniers mails. Style application mobile, une couleur par bloc de matières.">
 <meta name="theme-color" content="#0e1014">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
@@ -13,8 +16,8 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0e1014);--ink:light-dark(#121316,#eceef2);--mut:light-dark(#5b6170,#9aa1ae);
 --line:light-dark(#e4e6ea,#252932);--card:light-dark(#f3f4f6,#171a21);--card2:light-dark(#e9ebef,#1f232c);
---ma:#ff5a36;--in:#2f7bff;--cu:#e0a100;--ok:#1fa971;--bad:#e5484d;
---ma-s:light-dark(#ffe6df,#3a1d16);--in-s:light-dark(#e2ecff,#15233f);--cu-s:light-dark(#fff1cc,#33290d)}
+--ma:#5865d0;--in:#2f8a84;--cu:#8a6f9c;--ok:#2f9a6a;--bad:#c9474d;--hero:#1b1e2a;
+--ma-s:light-dark(#eaecfa,#1c2040);--in-s:light-dark(#e2f1ef,#132826);--cu-s:light-dark(#efeaf3,#241d2a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -58,15 +61,16 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .bar i{position:absolute;inset:0 auto 0 0;border-radius:99px}
 .bar i.a{opacity:.4}
 /* hero */
-.hero{border-radius:28px;padding:clamp(20px,3vw,32px);background:var(--ma);color:#fff;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;margin-bottom:18px}
+.hero{border-radius:28px;padding:clamp(20px,3vw,32px);background:var(--hero);border:1px solid var(--line);color:#fff;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;margin-bottom:18px}
 .cd b{display:block;font:700 clamp(64px,12vw,128px)/.9 "Space Grotesk",sans-serif;letter-spacing:-.03em}
 .cd span{font-size:16px;opacity:.92}
 .wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .wk .d{display:grid;gap:6px;align-content:start}
 .wk .dn{font-size:13px;font-weight:600;opacity:.9}
-.ex{background:rgba(255,255,255,.16);border-radius:12px;padding:8px;font-size:13px;line-height:1.25;min-height:58px}
+.ex{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px;font-size:13px;line-height:1.25;min-height:58px}
 .ex b{display:block;font-size:14px}
-.ex.nx{background:#fff;color:#1a1a1a}
+.ex.nx{background:#fff;color:#1a1a1a;border-color:#fff}
+.docs a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none}.docs a span{overflow-wrap:anywhere}
 .ex.ps{opacity:.45;text-decoration:line-through}
 .ex .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
 /* subjects */
@@ -153,7 +157,7 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 <body>
 <div class="app">
 <nav id="nav">
- <div class="brand">Mouss<i>Hub</i></div>
+ <div class="brand"><img src="icon.svg" alt="" width="32" height="32" style="vertical-align:-8px;margin-right:8px;border-radius:8px">Mouss<i>Hub</i></div>
  <a href="#accueil" data-r="accueil"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
  <a href="#cours" data-r="cours"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/></svg>Cours</a>
  <a href="#taches" data-r="taches"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Tâches</a>
@@ -220,7 +224,7 @@ function vHome(){
   const byDay={};ex.forEach(e=>{(byDay[dkey(e.d)]=byDay[dkey(e.d)]||[]).push(e)});
   const n=first?dayDiff(first.d):0;
   hero=`<section class="hero"><div class="cd"><b>${first?(n>0?'J-'+n:'Jour J'):'Fini'}</b><span>${first?'avant les partiels · prochain : '+esc(first.s.short||first.s.name)+', '+fmtD(first.d)+' à '+pad(first.d.getHours())+'h'+pad(first.d.getMinutes()):'Partiels terminés'}</span></div>
-  <div class="wk">${Object.entries(byDay).slice(0,5).map(([k,l])=>`<div class="d"><span class="dn">${esc(fmtD(parseD(k),{weekday:'short',day:'numeric'}))}</span>${l.map(e=>`<a href="#m-${esc(e.s.id)}" class="ex ${e===first?'nx':e.d<new Date()?'ps':''}" style="text-decoration:none"><b><span class="dot" style="background:${e===first?col(e.s):'#fff'}"></span>${esc(e.s.short||e.s.name)}</b>${pad(e.d.getHours())}h${pad(e.d.getMinutes())}</a>`).join('')}</div>`).join('')}</div></section>`}
+  <div class="wk">${Object.entries(byDay).slice(0,5).map(([k,l])=>`<div class="d"><span class="dn">${esc(fmtD(parseD(k),{weekday:'short',day:'numeric'}))}</span>${l.map(e=>`<a href="#m-${esc(e.s.id)}" class="ex ${e===first?'nx':e.d<new Date()?'ps':''}" style="text-decoration:none"><b><span class="dot" style="background:${col(e.s)}"></span>${esc(e.s.short||e.s.name)}</b>${pad(e.d.getHours())}h${pad(e.d.getMinutes())}</a>`).join('')}</div>`).join('')}</div></section>`}
  const open=tasks().filter(t=>!t.done&&t.due&&dayDiff(parseD(t.due))<=7).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,7);
  const wd=weekDays(),wm=wd.map(d=>dayMin(dkey(d))),mx=Math.max(60,...wm),tot=wm.reduce((a,b)=>a+b,0);
  const today=dayMin(dkey(new Date())),goal=(S.meta.settings||{}).goal||0;
@@ -236,7 +240,7 @@ function vHome(){
    ${barsHTML(wd,wm,mx,goal)}</section>
   <section class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2>Avancement</h2><small>clair : 1er tour · foncé : 2e tour</small></div>
    ${sl.length?sl.filter(s=>(s.chapters||[]).length).map(s=>{const p=prog(s);return`<a href="#m-${esc(s.id)}" class="hb" style="text-decoration:none;${s.bloc==='maths'?'font-weight:600':''}"><span>${esc(s.short||s.name)}</span><span class="bar" style="height:${s.bloc==='maths'?14:10}px"><i class="a" style="width:${p.p1}%;background:${col(s)}"></i><i style="width:${p.p2}%;background:${col(s)}"></i></span><b>${p.pct} %</b></a>`}).join(''):'<p class="mut">Ajoute tes matières dans Cours.</p>'}</section>
-  <section class="card" style="grid-column:1/-1" id="agenda"><h2>Agenda</h2><div id="ag">${agendaHTML()}</div></section>
+  <section class="card" style="grid-column:1/-1" id="agenda"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Agenda</h2>${safeUrl((S.meta.settings||{}).ent)?`<a class="btn g s" href="${esc(safeUrl(S.meta.settings.ent)+'&dt='+dkey(new Date()))}" target="_blank" rel="noopener" style="text-decoration:none">Emploi du temps ENT</a>`:''}</div><div id="ag">${agendaHTML()}</div></section>
  </div>`}
 function barsHTML(wd,wm,mx,goal){const tk=dkey(new Date());return `<div class="bars">${wd.map((d,i)=>`<div><small>${wm[i]?fmtM(wm[i]).replace(' min','m'):''}</small><span class="col" style="${goal&&wm[i]>=goal?'outline:2px solid var(--ok)':''}"><i style="height:${wm[i]/mx*100}%;background:${dkey(d)===tk?'var(--ma)':'var(--ink)'};opacity:${dkey(d)===tk?1:.75}"></i></span><span class="${dkey(d)===tk?'td':''}">${esc(fmtD(d,{weekday:'short'}).replace('.',''))}</span></div>`).join('')}</div>`}
 
@@ -259,7 +263,7 @@ function vMatiere(id){const s0=S.subjects[id];if(!s0)return`<p class="mut">${syn
  const drive=safeUrl(s.drive);
  return `<div style="--c:${c};--cs:${(BL[s.bloc]||BL.culture).s}"><a href="#cours" class="mut" style="text-decoration:none">← Cours</a>
  <header class="shead" style="margin-top:10px"><span class="tag" style="background:${c};color:#fff">${esc((BL[s.bloc]||BL.culture).n)}</span><h1>${esc(s.name)}</h1>
- <div class="mut">${esc(s.prof||'')}${ex?` · examen ${esc(fmtD(ex,{weekday:'long',day:'numeric',month:'long'}))} à ${pad(ex.getHours())}h${pad(ex.getMinutes())} · <b style="color:var(--ink)">${dayDiff(ex)>=0?'J-'+dayDiff(ex):'passé'}</b>`:''}${s.ects?` · ${esc(s.ects)} ECTS`:''}</div>
+ <div class="mut">${esc(s.prof||'')}${ex?` · ${esc(s.examLabel||'examen')} ${esc(fmtD(ex,{weekday:'long',day:'numeric',month:'long'}))} à ${pad(ex.getHours())}h${pad(ex.getMinutes())} · <b style="color:var(--ink)">${dayDiff(ex)>=0?'J-'+dayDiff(ex):'passé'}</b>`:''}${s.ects?` · ${esc(s.ects)} ECTS`:''}</div>
  <div class="row" style="margin-top:14px">${drive?`<a class="btn" href="${esc(drive)}" target="_blank" rel="noopener" style="text-decoration:none">Dossier Drive</a>`:''}<button class="btn g" data-a="editsub">${ui.editSub?'Fermer':'Modifier la matière'}</button></div>
  <div class="stats"><div><b>${p.pct} %</b><small>avancement</small></div><div><b>${p.a}/${p.n}</b><small>1er tour</small></div><div><b>${p.b}/${p.n}</b><small>2e tour</small></div><div><b>${p.conf?p.conf.toFixed(1):'–'}</b><small>confiance /5</small></div></div></header>
  ${ui.editSub?`<section class="card" style="margin-bottom:16px"><form class="form" data-f="savesub" data-id="${esc(id)}"><label>Nom<input id="es-name" value="${esc(s.name)}"></label><label>Nom court<input id="es-short" value="${esc(s.short||'')}"></label><label>Prof<input id="es-prof" value="${esc(s.prof||'')}"></label><label>Bloc<select id="es-bloc">${BO.map(b=>`<option value="${b}" ${b===s.bloc?'selected':''}>${BL[b].n}</option>`).join('')}</select></label><label>Examen<input id="es-exam" type="datetime-local" value="${esc(s.exam||'')}"></label><label>ECTS<input id="es-ects" type="number" step="0.5" value="${esc(s.ects??'')}"></label><label style="grid-column:1/-1">Lien du dossier Drive<input id="es-drive" value="${esc(s.drive||'')}"></label><button class="btn">Enregistrer</button><button type="button" class="btn x" data-a="delsub" data-id="${esc(id)}">Supprimer la matière</button></form></section>`:''}
@@ -272,6 +276,7 @@ function vMatiere(id){const s0=S.subjects[id];if(!s0)return`<p class="mut">${syn
   <div class="conf" role="group" aria-label="Confiance">${[1,2,3,4,5].map(k=>`<button data-a="conf" data-c="${esc(ch.id)}" data-k="${k}" class="${(x.k||0)>=k?'on':''}" aria-label="Confiance ${k} sur 5"><i></i></button>`).join('')}</div>
   <button class="btn ${f?'':'g'} s fb" data-a="fiche" data-c="${esc(ch.id)}">${f?'Ma fiche':'+ Fiche'}</button></div>`}).join('')||'<p class="mut">Pas encore de chapitres.</p>'}
  <form class="row" data-f="addch" style="margin-top:14px;flex-wrap:nowrap"><input id="nc" placeholder="Nouveau chapitre (ex. Ch. 3 – Théorèmes de convergence)" aria-label="Nouveau chapitre"><button class="btn">Ajouter</button></form></section>
+ <section class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Documents</h2><div class="row">${safeUrl(s.drive24)?`<a class="btn g s" href="${esc(safeUrl(s.drive24))}" target="_blank" rel="noopener" style="text-decoration:none">Archives 2025-26</a>`:''}</div></div><small>Tes cours, TD et annales du dossier Drive, mis à jour automatiquement.</small><div id="docs" class="docs">${docsHTML(id)}</div></section>
  ${s.annales?`<section class="card" style="margin-top:16px"><h2>Ce qui tombe aux annales</h2><div class="md" id="ann"></div></section>`:''}
  </div>`}
 
@@ -347,6 +352,7 @@ function render(force){if(!force&&busy()){pending=true;return}pending=false;cons
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',r===a.dataset.r||(r.startsWith('m-')&&a.dataset.r==='cours')));
  main.innerHTML=r==='cours'?vCours():r.startsWith('m-')?vMatiere(r.slice(2)):r==='taches'?vTaches():r==='chrono'?vChrono():r==='notes'?vNotes():r==='carriere'?vCarriere():r==='mails'?vMails():vHome();
  if(r==='mails')watchMails();
+ if(r.startsWith('m-'))watchDocs(r.slice(2));
  const ann=document.getElementById('ann');if(ann){const s=S.subjects[r.slice(2)];renderMd(ann,s?.annales||'')}}
 main.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!busy())render()},400));
 addEventListener('hashchange',()=>{ui.editCh=false;ui.editSub=false;render(true);scrollTo(0,0)});
@@ -434,6 +440,18 @@ function watchAgenda(){const s=new Date(),e=new Date();e.setDate(s.getDate()+7);
   else if(ev?.type==='error')agenda={err:ev.error?.code||'erreur'};
   const el=document.getElementById('ag');if(el)el.innerHTML=agendaHTML()},{refetchInterval:600000})}catch(e){agenda={err:'erreur'}}}
 
+
+let docs={};const dw={};
+const KIND=[['Annales et examens',/annale|exam|partiel|interro|rattrap|sujet|\bDS\b/i],['Fiches',/fiche|synth|r[ée]sum/i],['TD et TP',/\bTD|\bTP|exercice|application|corrig/i],['Cours',/./]];
+function docsHTML(sid){const s=S.subjects[sid];if(!folderOf(s))return'<p class="mut">Ajoute le lien du dossier Drive (Modifier la matière) pour voir tes documents ici.</p>';if(!mcp)return'<p class="mut">Tes documents Drive s\'afficheront ici une fois la connexion acceptée.</p>';const d=docs[sid];if(!d)return'<p class="mut">Chargement…</p>';if(d.err)return`<p class="mut">Drive indisponible (${esc(d.err)}).</p>`;if(!d.f.length)return'<p class="mut">Dossier vide pour l\'instant.</p>';
+ const g={};d.f.forEach(f=>{const k=KIND.find(([,r])=>r.test(f.t))[0];(g[k]=g[k]||[]).push(f)});
+ return KIND.map(([k])=>g[k]?`<div class="grp">${k} · ${g[k].length}</div>${g[k].map(f=>{const u=safeUrl(f.u);return`<${u?`a href="${esc(u)}" target="_blank" rel="noopener"`:'div'}><span>${esc(f.t)}</span><small>${esc(f.d)}</small></${u?'a':'div'}>`}).join('')}`:'').join('')}
+const folderOf=s=>{const m=/folders\/([\w-]+)/.exec(s?.drive||'');return m?m[1]:''};
+function watchDocs(sid){const fo=folderOf(S.subjects[sid]);if(!mcp||!fo||dw[sid]===fo)return;dw[sid]=fo;
+ try{mcp.watchTool('Google Drive','search_files',{query:`'${fo}' in ancestors and mimeType != 'application/vnd.google-apps.folder'`,orderBy:'modifiedTime desc',pageSize:80,excludeContentSnippets:true},ev=>{
+  if(ev?.type==='data'){const p=ev.result?.payload||{};const seen=new Set();docs[sid]={f:(p.files||[]).filter(f=>{const k=f.title+f.fileSize;if(seen.has(k))return false;seen.add(k);return true}).map(f=>({t:String(f.title||'').replace(/\.pdf$/i,''),u:f.viewUrl,d:f.modifiedTime?fmtD(new Date(f.modifiedTime),{day:'numeric',month:'short'}):''}))}}
+  else if(ev?.type==='error')docs[sid]={err:ev.error?.code||'erreur'};
+  const el=document.getElementById('docs');if(el&&route()==='m-'+sid)el.innerHTML=docsHTML(sid)},{refetchInterval:900000})}catch(e){docs[sid]={err:'erreur'}}}
 /* ---------- boot ---------- */
 render(true);
 (async()=>{const cl=window.claude;if(!cl?.use){syncMsg='Hors ligne (ouvre-la depuis Claude pour synchroniser)';render();return}
