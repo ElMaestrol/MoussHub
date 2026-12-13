@@ -133,3 +133,23 @@ function driveList(query) {
   out.sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
   return JSON.stringify({ files: out.slice(0, 80) });
 }
+
+/* Calendrier Moodle (lien d'export iCal de cours.cyu.fr) */
+function moodleEvents(url) {
+  if (!/^https:\/\/[^\/]*cyu\.fr\//.test(String(url || ''))) throw new Error('lien Moodle invalide');
+  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+  if (res.getResponseCode() !== 200) throw new Error('Moodle a répondu ' + res.getResponseCode());
+  const raw = res.getContentText().replace(/\r?\n[ \t]/g, '');
+  const unesc = s => String(s || '').replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+  const now = Date.now(), out = [];
+  raw.split('BEGIN:VEVENT').slice(1).forEach(b => {
+    const get = k => { const m = new RegExp('^' + k + '(?:;[^:\\r\\n]*)?:(.*)$', 'm').exec(b); return m ? m[1].trim() : ''; };
+    const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z?))?/.exec(get('DTSTART'));
+    if (!m) return;
+    const d = m[7] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+    if (d.getTime() < now - 2 * 864e5 || d.getTime() > now + 90 * 864e5) return;
+    out.push({ uid: get('UID'), t: unesc(get('SUMMARY')), cat: unesc(get('CATEGORIES')), start: d.toISOString() });
+  });
+  out.sort((a, b) => a.start.localeCompare(b.start));
+  return JSON.stringify({ events: out.slice(0, 80) });
+}

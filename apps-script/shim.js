@@ -51,7 +51,8 @@ const TOOLS = {
   'Gmail/search_threads': i => run('gmailSearch', i.query, i.pageSize),
   'Google Calendar/list_events': i => run('calEvents', JSON.stringify(i)),
   'Google Calendar/create_event': i => run('calCreate', JSON.stringify(i)),
-  'Google Drive/search_files': i => run('driveList', i.query)
+  'Google Drive/search_files': i => run('driveList', i.query),
+  'Moodle/events': i => run('moodleEvents', i.url)
 };
 const call = (server, tool, input) => {
   const f = TOOLS[server + '/' + tool];
