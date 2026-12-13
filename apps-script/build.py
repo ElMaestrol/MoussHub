@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Génère la version Google Apps Script (dist/Code.gs, dist/Index.html, dist/appsscript.json)
-à partir de index.html, de shim.js et de seed.json."""
+à partir de index.html, de shim.js, de seed.json et de perso.json
+(données perso, gardées hors de GitHub)."""
 import base64, json, os, re, shutil
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -16,7 +17,10 @@ html = re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n?', '', html
 html = html.replace('src="icon-192.png"', 'src="data:image/png;base64,' + icon + '"')
 marker = '<script>\n{\nconst main='
 assert html.count(marker) == 1, 'repère du script principal introuvable'
-html = html.replace(marker, '<script>\n' + shim + '\n</script>\n' + marker)
+perso_path = os.path.join(here, 'perso.json')
+perso = open(perso_path, encoding='utf-8').read() if os.path.exists(perso_path) else 'null'
+perso = perso.replace('</', '<\\/')
+html = html.replace(marker, '<script>\n' + shim + '\nwindow.MH_PERSO = ' + perso + ';\n</script>\n' + marker)
 open(os.path.join(dist, 'Index.html'), 'w', encoding='utf-8').write(html)
 
 seed = json.load(open(os.path.join(here, 'seed.json'), encoding='utf-8'))

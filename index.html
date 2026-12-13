@@ -210,10 +210,11 @@ const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
 const BL={maths:{n:'Maths',c:'var(--ma)',s:'var(--ma-s)'},info:{n:'Info',c:'var(--in)',s:'var(--in-s)'},culture:{n:'Culture ingé',c:'var(--cu)',s:'var(--cu-s)'}};
 const BO=['maths','info','culture'];
 const KINDS={devoir:'Devoir',projet:'Projet',revision:'Révision',admin:'Admin',stage:'Stage',perso:'Perso'};
+const CT=[['ete','Été 2027'],['mobilite','Mobilité ING2'],['stage','Stage ING2 S2'],['apres','Après']];
 const STAT=['Idée','À préparer','Envoyée','Entretien','Acceptée','Refusée'];
 const COLS=['subjects','prog','fiches','tasks','days','grades','apps','meta','notes','cards'];
 const S={};COLS.forEach(c=>S[c]={});
-const ui={nf:'all',cf:'all',deck:'',showDone:false,editCh:false,editSub:false,ct:'stage',mf:'inbox',chronoSub:''};
+const ui={nf:'all',cf:'all',deck:'',showDone:false,editCh:false,editSub:false,ct:'ete',mf:'inbox',chronoSub:''};
 let db=null,mcp=null,synced=false,syncMsg='Connexion…';
 
 /* ---------- store ---------- */
@@ -284,7 +285,7 @@ function vMatiere(id){const s0=S.subjects[id];if(!s0)return`<p class="mut">${syn
  const drive=safeUrl(s.drive);
  return `<div style="--c:${c};--cs:${(BL[s.bloc]||BL.culture).s}"><a href="#cours" class="mut" style="text-decoration:none">← Cours</a>
  <header class="shead" style="margin-top:10px"><span class="tag" style="background:${c};color:#fff">${esc((BL[s.bloc]||BL.culture).n)}</span><h1>${esc(s.name)}</h1>
- <div class="mut">${esc(s.prof||'')}${ex?` · ${esc(s.examLabel||'examen')} ${esc(fmtD(ex,{weekday:'long',day:'numeric',month:'long'}))} à ${pad(ex.getHours())}h${pad(ex.getMinutes())} · <b style="color:var(--ink)">${dayDiff(ex)>=0?'J-'+dayDiff(ex):'passé'}</b>`:''}${s.room?` · ${esc(s.room)}`:''}${s.ects?` · ${esc(s.ects)} ECTS`:''}</div>
+ <div class="mut">${esc(s.prof||'')}${ex?` · ${esc(s.examLabel||'examen')} ${esc(fmtD(ex,{weekday:'long',day:'numeric',month:'long'}))} à ${pad(ex.getHours())}h${pad(ex.getMinutes())} · <b style="color:var(--ink)">${dayDiff(ex)>=0?'J-'+dayDiff(ex):'passé'}</b>`:''}${s.room?` · ${esc(s.room)}`:''}${s.ects?` · ${esc(s.ects)} ECTS`:''}</div>${s.sheet?`<p style="margin:8px 0 0;font-size:14px"><b>Feuille recto-verso manuscrite autorisée</b> à l'examen : prépare-la au fil des révisions.</p>`:''}
  <div class="row" style="margin-top:14px">${drive?`<a class="btn" href="${esc(drive)}" target="_blank" rel="noopener" style="text-decoration:none">Dossier Drive</a>`:''}<button class="btn g" data-a="editsub">${ui.editSub?'Fermer':'Modifier la matière'}</button></div>
  <div class="stats"><div><b>${p.pct} %</b><small>avancement</small></div><div><b>${p.a}/${p.n}</b><small>1er tour</small></div><div><b>${p.b}/${p.n}</b><small>2e tour</small></div><div><b>${p.conf?p.conf.toFixed(1):'–'}</b><small>confiance /5</small></div></div></header>
  ${ui.editSub?`<section class="card" style="margin-bottom:16px"><form class="form" data-f="savesub" data-id="${esc(id)}"><label>Nom<input id="es-name" value="${esc(s.name)}"></label><label>Nom court<input id="es-short" value="${esc(s.short||'')}"></label><label>Prof<input id="es-prof" value="${esc(s.prof||'')}"></label><label>Bloc<select id="es-bloc">${BO.map(b=>`<option value="${b}" ${b===s.bloc?'selected':''}>${BL[b].n}</option>`).join('')}</select></label><label>Examen<input id="es-exam" type="datetime-local" value="${esc(s.exam||'')}"></label><label>ECTS<input id="es-ects" type="number" step="0.5" value="${esc(s.ects??'')}"></label><label style="grid-column:1/-1">Lien du dossier Drive<input id="es-drive" value="${esc(s.drive||'')}"></label><button class="btn">Enregistrer</button><button type="button" class="btn x" data-a="delsub" data-id="${esc(id)}">Supprimer la matière</button></form></section>`:''}
@@ -340,7 +341,7 @@ const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return pad(Math.floor(s
 function avgOf(sid){const g=Object.entries(S.grades).map(([id,v])=>({id,...v})).filter(x=>x.sub===sid);let w=0,t=0;g.forEach(x=>{const ww=+x.w||1;w+=ww;t+=ww*+x.v});return{g,avg:w?t/w:null}}
 function vMoyennes(){const sl=subs();
  return `<div class="top"><h1>Notes et moyennes</h1><span class="sync">${esc(syncMsg)}</span></div>
- <p class="mut" style="margin-top:-8px">Chaque UE doit être ≥ 10/20 (pas de compensation entre UE) et chaque matière ≥ 6/20 (note seuil).</p>
+ <p class="mut" style="margin-top:-8px">Chaque UE doit être ≥ 10/20 (pas de compensation entre UE) et chaque matière ≥ 6/20 (note seuil). <b>Pour candidater à la mobilité : S1 validé sans rattrapage et aucune UE sous 10.</b></p>
  <section class="card" style="margin-bottom:16px"><form class="form" data-f="addgrade"><label>Matière<select id="g-sub">${sl.map(s=>`<option value="${esc(s.id)}">${esc(s.short||s.name)}</option>`).join('')}</select></label><label>Épreuve<input id="g-lab" placeholder="ex. Partiel, CC TP" required></label><label>Note /20<input id="g-val" type="number" step="0.25" min="0" max="20" required></label><label>Coef dans la matière<input id="g-w" type="number" step="0.05" min="0" value="1"></label><button class="btn">Ajouter</button></form></section>
  ${BO.map(b=>{const l=sl.filter(s=>s.bloc===b);if(!l.length)return'';let W=0,T=0,warn=[];const rows=l.map(s=>{const a=avgOf(s.id);if(a.avg!==null){const e=+s.ects||1;W+=e;T+=e*a.avg;if(a.avg<6)warn.push(s.short||s.name)}
   return`<tr><td><b>${esc(s.short||s.name)}</b><br>${a.g.map(x=>`<span class="gch">${esc(x.l)} ${esc(x.v)}${(+x.w||1)!==1?' ×'+esc(x.w):''}<button data-a="gdel" data-id="${esc(x.id)}" aria-label="Supprimer la note">✕</button></span>`).join('')}</td><td><input class="ects" type="number" step="0.5" value="${esc(s.ects??'')}" data-ects="${esc(s.id)}" aria-label="ECTS"></td><td class="avg" style="color:${a.avg===null?'var(--mut)':a.avg<6?'var(--bad)':a.avg<10?'var(--cu)':'var(--ok)'}">${a.avg===null?'–':a.avg.toFixed(2)}</td></tr>`}).join('');
@@ -354,8 +355,9 @@ function vCarriere(){const l=Object.entries(S.apps).map(([id,v])=>({id,...v})).f
  <section class="card" style="margin-bottom:16px;border-left:6px solid #0a66c2"><div class="row" style="justify-content:space-between"><div class="row"><span style="color:#0a66c2;display:inline-flex">${LI_SVG.replace('<svg','<svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"')}</span><div><b>LinkedIn</b><br><small class="mut">${li?'Ton profil, en un clic':'Ajoute le lien de ton profil pour l\'ouvrir d\'ici'}</small></div></div>
  ${li&&!ui.editLi?`<div class="row"><a class="btn s" href="${esc(li)}" target="_blank" rel="noopener" style="text-decoration:none;background:#0a66c2;color:#fff">Mon profil</a><a class="btn g s" href="https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(ui.ct==='stage'?'stage finance':'exchange student')}&location=France" target="_blank" rel="noopener" style="text-decoration:none">Offres</a><a class="btn g s" href="https://www.linkedin.com/messaging/" target="_blank" rel="noopener" style="text-decoration:none">Messages</a><button class="btn x" data-a="editli">Modifier</button></div>`
  :`<form class="row" data-f="setli" style="flex:1;min-width:260px"><input id="li-url" value="${esc(li)}" placeholder="https://www.linkedin.com/in/ton-profil" style="flex:1"><button class="btn s">Enregistrer</button></form>`}</div></section>
- <div class="chips" style="margin-bottom:14px"><button class="chip ${ui.ct==='stage'?'on':''}" data-a="ct" data-v="stage">Stages</button><button class="chip ${ui.ct==='mobilite'?'on':''}" data-a="ct" data-v="mobilite">Mobilité internationale</button></div>
- <section class="card" style="margin-bottom:16px"><form class="form" data-f="addapp"><label>${ui.ct==='stage'?'Entreprise':'Université'}<input id="a-org" required></label><label>${ui.ct==='stage'?'Poste':'Programme'}<input id="a-role"></label><label>Lieu<input id="a-loc"></label><label>Statut<select id="a-st">${STAT.map(s=>`<option>${s}</option>`).join('')}</select></label><label>Date limite<input id="a-dl" type="date"></label><label>Lien<input id="a-url" placeholder="https://…"></label><label style="grid-column:1/-1">Notes<input id="a-notes"></label><button class="btn">Ajouter</button></form></section>
+ <div class="chips" style="margin-bottom:14px">${CT.map(([k,n])=>`<button class="chip ${ui.ct===k?'on':''}" data-a="ct" data-v="${k}">${n} <small>${Object.values(S.apps).filter(a=>(a.type||'stage')===k).length||''}</small></button>`).join('')}</div>
+ <p class="mut" style="margin:-4px 0 14px;font-size:14px">${esc((window.MH_PERSO?.ctNotes||{})[ui.ct]||'')}</p>
+ <section class="card" style="margin-bottom:16px"><form class="form" data-f="addapp"><label>${{ete:'Labo ou entreprise',mobilite:'Université',stage:'Entreprise',apres:'École ou certification'}[ui.ct]}<input id="a-org" required></label><label>${ui.ct==='mobilite'?'Programme':ui.ct==='apres'?'Détail':'Poste'}<input id="a-role"></label><label>Lieu<input id="a-loc"></label><label>Statut<select id="a-st">${STAT.map(s=>`<option>${s}</option>`).join('')}</select></label><label>Date limite<input id="a-dl" type="date"></label><label>Lien<input id="a-url" placeholder="https://…"></label><label style="grid-column:1/-1">Notes<input id="a-notes"></label><button class="btn">Ajouter</button></form></section>
  ${l.length?`<div class="grid">${STAT.map(st=>{const a=l.filter(x=>(x.st||'Idée')===st);if(!a.length)return'';return`<section class="card"><h3 style="margin-bottom:10px">${st} <small>${a.length}</small></h3>${a.map(x=>`<div class="app2"><b>${esc(x.org)}</b>${x.role?' · '+esc(x.role):''}<br><small>${esc(x.loc||'')}${x.dl?' · limite '+dueLabel(x.dl):''}</small>${x.notes?`<p style="margin:6px 0;font-size:14px">${esc(x.notes)}</p>`:''}
  <div class="row" style="margin-top:8px"><select data-ast="${esc(x.id)}" aria-label="Statut">${STAT.map(s=>`<option ${s===st?'selected':''}>${s}</option>`).join('')}</select>${safeUrl(x.url)?`<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener" class="btn g s" style="text-decoration:none">Ouvrir</a>`:''}<button class="btn x" data-a="adel" data-id="${esc(x.id)}">Supprimer</button></div></div>`).join('')}</section>`}).join('')}</div>`:'<div class="empty">Rien ici pour l\'instant.</div>'}`}
 
@@ -445,22 +447,23 @@ function units(s){const ch=s.chapters||[],p=(S.prog[s.id]||{}).c||{},u=[];const 
  return u}
 function buildPlan(){const st=S.meta.settings||{},sc=+(st.slotsClass??2),sf=+(st.slotsFree??4),off=st.off||[];
  const ex=exams().filter(e=>e.d>new Date());if(!ex.length)return{days:[],left:[]};
- const Q={};ex.forEach(e=>{Q[e.s.id]={s:e.s,d:e.d,u:units(e.s),ann:Math.max(0,(NANN[e.s.bloc]||1)-((S.prog[e.s.id]||{}).ann||0)),w:W[e.s.bloc]||1}});
+ const Q={};ex.forEach(e=>{Q[e.s.id]={s:e.s,d:e.d,u:units(e.s),ann:Math.max(0,(+e.s.nann||NANN[e.s.bloc]||1)-((S.prog[e.s.id]||{}).ann||0)),w:(W[e.s.bloc]||1)*(+e.s.prio||1),fin:Object.values(S.days).some(x=>(x.done||[]).some(y=>y.sid===e.s.id&&y.k==='fin'))?0:1}});
  const t0=sod(new Date()),tk=dkey(t0),todayDone=((S.days[tk]||{}).done||[]).length,last=sod(ex[ex.length-1].d),days=[];
- const cap=[];for(let d=new Date(t0);d<last;d.setDate(d.getDate()+1)){const k=dkey(d),exT=ex.filter(e=>dkey(e.d)===k);let n=off.includes(k)?0:exT.length?2:classDays.has(k)?sc:sf;if(k===tk)n=new Date().getHours()>=22?0:Math.max(0,n-todayDone);cap.push(n)}
- const need=Object.values(Q).reduce((a,q)=>a+q.u.length+q.ann,0),have=cap.reduce((a,b)=>a+b,0),ratio=have?Math.min(1,need/have*1.15):1;let di=0;
+ const cap=[];for(let d=new Date(t0);d<last;d.setDate(d.getDate()+1)){const k=dkey(d),exT=ex.filter(e=>dkey(e.d)===k);let n=off.includes(k)?0:exT.length?2:classDays.has(k)?sc:sf;if(!exT.length&&st.mma!==false&&(d.getDay()===1||d.getDay()===4))n=Math.max(0,n-1);if(k===tk)n=new Date().getHours()>=22?0:Math.max(0,n-todayDone);cap.push(n)}
+ const need=Object.values(Q).reduce((a,q)=>a+q.u.length+q.ann+q.fin,0),have=cap.reduce((a,b)=>a+b,0),ratio=have?Math.min(1,need/have*1.15):1;let di=0;
  for(let d=new Date(t0);d<last;d.setDate(d.getDate()+1)){const k=dkey(d),isOff=off.includes(k),exT=ex.filter(e=>dkey(e.d)===k),cls=classDays.has(k);
   let n=cap[di++];if(n)n=Math.min(n,Math.max(1,Math.ceil(n*ratio)));
   const items=[];
-  for(let i=0;i<n;i++){const dd0=q=>Math.round((sod(q.d)-d)/864e5);const cand=Object.values(Q).filter(q=>sod(q.d)>d&&(q.u.length||(q.ann&&dd0(q)<=7)));if(!cand.length)break;
+  for(let i=0;i<n;i++){const dd0=q=>Math.round((sod(q.d)-d)/864e5);const cand=Object.values(Q).filter(q=>sod(q.d)>d&&(q.u.length||(q.ann&&dd0(q)<=3+2*q.ann)||(q.fin&&dd0(q)<=2)));if(!cand.length)break;
    const dd=q=>Math.max(1,Math.round((sod(q.d)-d)/864e5));let best=null,bs=-1;
-   cand.forEach(q=>{let v=q.w*(q.u.length+q.ann)/dd(q);v/=1+items.filter(x=>x.sid===q.s.id).length*1.5;if(dd(q)===1)v*=100;if(v>bs){bs=v;best=q}});
+   cand.forEach(q=>{let v=q.w*(q.u.length+q.ann+q.fin)/dd(q);const same=items.filter(x=>x.sid===q.s.id).length;if(same&&items[items.length-1].sid===q.s.id)v*=same>=3?.2:2.2;else if(same)v/=1+same*1.5;if(dd(q)===1)v*=100;if(v>bs){bs=v;best=q}});
    const dq=dd(best);let it;
-   if(best.ann&&(!best.u.length||(dq<=4&&items.some(x=>x.sid===best.s.id))||dq<=1)){it={sid:best.s.id,k:'ann',lab:'Annale en conditions réelles'};best.ann--}
+   if(best.fin&&dq<=2&&(dq<=1||(!best.u.length&&!(best.ann&&dq>1)))){it={sid:best.s.id,k:'fin',lab:'Révision finale : ta feuille, les formules, les points chauds'};best.fin=0}
+   else if(best.ann&&(!best.u.length||(dq<=4&&items.some(x=>x.sid===best.s.id))||dq<=1)){it={sid:best.s.id,k:'ann',lab:'Annale en conditions réelles'};best.ann--}
    else it=best.u.shift();
    items.push(it)}
   days.push({k,d:new Date(d),items,exT,cls,off:isOff})}
- return{days,left:Object.values(Q).filter(q=>q.u.length+q.ann>0).map(q=>({s:q.s,n:q.u.length+q.ann}))}}
+ return{days,left:Object.values(Q).filter(q=>q.u.length+q.ann+q.fin>0).map(q=>({s:q.s,n:q.u.length+q.ann+q.fin}))}}
 function blkHTML(it,i,today){const s=S.subjects[it.sid];return `<div class="blk ${it.done?'dn':''}"><i style="background:${s?col(s):'var(--mut)'}"></i><div><b>${esc(s?.short||s?.name||'')}</b><br><small>${esc(it.lab)}</small></div>${today?(it.done?'<small>fait</small>':`<button class="btn g s" data-a="pdone" data-i="${i}">Fait</button>`):''}</div>`}
 let lastPlan=null;
 function todayCard(){const P=buildPlan();lastPlan=P;const td=P.days[0]&&P.days[0].k===dkey(new Date())?P.days[0]:null;const done=(S.days[dkey(new Date())]||{}).done||[];
@@ -471,10 +474,10 @@ function todayCard(){const P=buildPlan();lastPlan=P;const td=P.days[0]&&P.days[0
 function vPlanning(){const P=buildPlan();lastPlan=P;const st=S.meta.settings||{},tk=dkey(new Date());
  const tot=P.days.reduce((a,d)=>a+d.items.length,0),left=P.left.reduce((a,x)=>a+x.n,0);
  return `<div class="top"><h1>Planning de révision</h1><span class="sync">${esc(syncMsg)}</span></div>
- <p class="mut" style="margin-top:-8px">Calculé à partir de tes dates d'examen, de ton emploi du temps CY Tech, de ton avancement (1er et 2e tour), de ta confiance et de ce qui tombe aux annales. Les maths pèsent plus lourd. Il se recalcule tout seul à chaque fois que tu avances.</p>
+ <p class="mut" style="margin-top:-8px">Calculé à partir de tes dates d'examen, de ton emploi du temps CY Tech, de ton avancement (1er et 2e tour), de ta confiance et de ce qui tombe aux annales. Les maths pèsent plus lourd, et encore plus tes matières prioritaires. Tu travailles matière par matière : les TD d'abord, puis les annales. Il se recalcule tout seul à chaque fois que tu avances.</p>
  <div class="grid" style="margin-bottom:16px"><section class="card"><span class="disp" style="font-size:40px;font-weight:700">${tot}</span><br><small>créneaux prévus d'ici les partiels</small></section>
  <section class="card" style="${left?'background:var(--ma-s)':''}"><span class="disp" style="font-size:40px;font-weight:700">${left}</span><br><small>${left?'créneaux qui ne rentrent pas : ajoute des créneaux ou marque moins de jours off':'tout rentre dans le planning'}</small>${left?`<p style="margin:8px 0 0;font-size:14px">${P.left.map(x=>esc(x.s.short||x.s.name)+' : '+x.n).join(' · ')}</p>`:''}</section>
- <section class="card"><form class="form" data-f="plancfg"><label>Créneaux un jour de cours<input id="pc-c" type="number" min="0" max="8" value="${esc(st.slotsClass??2)}"></label><label>Créneaux un jour libre<input id="pc-f" type="number" min="0" max="8" value="${esc(st.slotsFree??4)}"></label><label>Durée d'un créneau (min)<input id="pc-m" type="number" min="15" step="15" value="${esc(st.slotMin??90)}"></label><button class="btn g">Appliquer</button></form></section></div>
+ <section class="card"><form class="form" data-f="plancfg"><label>Créneaux un jour de cours<input id="pc-c" type="number" min="0" max="8" value="${esc(st.slotsClass??2)}"></label><label>Créneaux un jour libre<input id="pc-f" type="number" min="0" max="8" value="${esc(st.slotsFree??4)}"></label><label>Durée d'un créneau (min)<input id="pc-m" type="number" min="15" step="15" value="${esc(st.slotMin??90)}"></label><label class="row" style="grid-column:1/-1;font-size:15px"><input id="pc-mma" type="checkbox" ${st.mma!==false?'checked':''} style="width:auto;min-height:0"> MMA le lundi et le jeudi : un créneau de moins ces jours-là</label><button class="btn g">Appliquer</button></form></section></div>
  <section class="card">${P.days.map(d=>`<div class="pday ${d.k===tk?'today':''}"><div><b>${esc(fmtD(d.d,{weekday:'short',day:'numeric',month:'short'}))}</b><br><small>${d.off?'jour off':d.exT.length?'examen':d.cls?'cours':'libre'}</small><br><button class="btn x" style="padding:4px 0;min-height:32px;font-size:13px" data-a="poff" data-k="${d.k}">${d.off?'Remettre':'Jour off'}</button></div>
  <div>${d.exT.length?`<div style="margin-bottom:6px">${d.exT.map(e=>`<span class="tag" style="background:${col(e.s)};color:#fff">Examen ${esc(e.s.short||e.s.name)} ${pad(e.d.getHours())}h${pad(e.d.getMinutes())}</span>`).join(' ')}</div>`:''}<div class="pchips">${d.items.map(x=>{const s=S.subjects[x.sid];return`<span class="pc" style="--c:${s?col(s):'var(--mut)'};--cs:${(BL[s?.bloc]||BL.culture).s}"><b>${esc(s?.short||'')}</b> · ${esc(x.lab)}</span>`}).join('')||(d.off?'':'<small class="mut">libre : repos ou avance ce que tu veux</small>')}</div></div></div>`).join('')||'<p class="mut">Plus d\'examen à venir.</p>'}</section>`}
 /* ---------- render ---------- */
@@ -575,7 +578,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.datas
  case'savesub':{const id=e.target.dataset.id,s=clone(S.subjects[id]);Object.assign(s,{name:v('es-name')||s.name,short:v('es-short'),prof:v('es-prof'),bloc:v('es-bloc'),exam:v('es-exam'),ects:v('es-ects')===''?null:+v('es-ects'),drive:v('es-drive')});ui.editSub=false;put('subjects',id,s);break}
  case'addch':{const t=v('nc');if(!t)return;const s=clone(S.subjects[route().slice(2)]);s.chapters=s.chapters||[];s.chapters.push({id:uid(),t});put('subjects',route().slice(2),s);break}
  case'addtime':{const m=+v('m-min');if(m>0){addMin(v('m-sub'),m,v('m-day')||dkey(new Date()));toast(fmtM(m)+' ajoutées')}break}
- case'plancfg':put('meta','settings',{...clone(S.meta.settings),slotsClass:+v('pc-c'),slotsFree:+v('pc-f'),slotMin:+v('pc-m')||90});toast('Planning mis à jour');break;
+ case'plancfg':put('meta','settings',{...clone(S.meta.settings),slotsClass:+v('pc-c'),slotsFree:+v('pc-f'),slotMin:+v('pc-m')||90,mma:!!document.getElementById('pc-mma')?.checked});toast('Planning mis à jour');break;
  case'goal':put('meta','settings',{...clone(S.meta.settings),goal:+v('g-min')||0});toast('Objectif enregistré');break;
  case'addgrade':{const x={sub:v('g-sub'),l:v('g-lab'),v:+v('g-val'),w:+v('g-w')||1};if(!x.l||isNaN(x.v))return;put('grades',uid(),x);break}
  case'setli':{const u=v('li-url');if(u&&!safeUrl(u)){toast('Le lien doit commencer par https://');return}ui.editLi=false;put('meta','settings',{...clone(S.meta.settings),linkedin:u});toast(u?'LinkedIn enregistré':'LinkedIn retiré');break}
@@ -618,7 +621,13 @@ function watchDocs(sid){const fo=folderOf(S.subjects[sid]);if(!mcp||!fo||dw[sid]
   else if(ev?.type==='error')docs[sid]={err:ev.error?.code||'erreur'};
   const el=document.getElementById('docs');if(el&&route()==='m-'+sid)el.innerHTML=docsHTML(sid)},{refetchInterval:900000})}catch(e){docs[sid]={err:'erreur'}}}
 /* ---------- boot ---------- */
-function migrate(){if(S.subjects.algebre){del('subjects','algebre');if(S.prog.algebre)del('prog','algebre')}}
+function migrate(){if(S.subjects.algebre){del('subjects','algebre');if(S.prog.algebre)del('prog','algebre')}
+ const P=window.MH_PERSO,st=S.meta.settings||{};if(!P||(st.mig||0)>=P.mig)return;
+ Object.entries(P.subjects||{}).forEach(([id,o])=>{const x=S.subjects[id];if(x)put('subjects',id,{...clone(x),...o})});
+ Object.entries(P.tasks||{}).forEach(([id,t],i)=>{if(!S.tasks[id])put('tasks',id,{done:false,...t,at:Date.now()+i})});
+ Object.entries(P.apps||{}).forEach(([id,a],i)=>{if(!S.apps[id])put('apps',id,{dl:'',url:'',notes:'',...a,at:Date.now()+i})});
+ (P.appsUpdate||[]).forEach(([id,when,o])=>{const x=S.apps[id];if(x&&x.org===when)put('apps',id,{...clone(x),...o})});
+ put('meta','settings',{...clone(S.meta.settings),mig:P.mig})}
 render(true);
 (async()=>{const cl=window.claude;if(!cl?.use){syncMsg='Hors ligne (ouvre-la depuis Claude pour synchroniser)';render();return}
  const to=setTimeout(()=>{if(!synced){syncMsg='Synchronisation lente… tes données peuvent ne pas être à jour';render()}},10000);
