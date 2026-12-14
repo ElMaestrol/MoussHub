@@ -787,8 +787,9 @@ function watchMails(){if(!mcp||mw)return;const q={inbox:'in:inbox',ecole:'in:inb
   if(ev?.type==='data'){mails={t:mapThreads(ev.result?.payload)}}
   else if(ev?.type==='error')mails={err:ev.error?.code||'erreur'};
   if(route()==='mails')render()},{refetchInterval:300000})}catch(e){mails={err:'erreur'}}}
+const unent=x=>{const t=document.createElement('textarea');t.innerHTML=String(x||'');return t.value};
 function mapThreads(p){return((p||{}).threads||[]).map(t=>{const m=(t.messages||[])[0]||{};const from=String(m.sender||t.sender||'');const nm=(t.addressDisplayNames&&t.addressDisplayNames[from])||from.replace(/<.*>/,'').replace(/"/g,'').trim()||from;const dt=m.date||t.date;let ds='';if(dt){const d=new Date(isNaN(+dt)?dt:+dt);if(!isNaN(d))ds=dayDiff(d)===0?pad(d.getHours())+'h'+pad(d.getMinutes()):fmtD(d,{day:'numeric',month:'short'})}
-   return{from:nm,addr:from,subj:m.subject||t.subject,snip:m.snippet||t.snippet||'',date:ds,url:t.viewUrl||m.viewUrl,un:(m.labelIds||t.labelIds||[]).includes('UNREAD')}})}
+   return{from:unent(nm),addr:from,subj:unent(m.subject||t.subject),snip:unent(m.snippet||t.snippet||''),date:ds,url:t.viewUrl||m.viewUrl,un:(m.labelIds||t.labelIds||[]).includes('UNREAD')}})}
 const COURS_Q='from:teams.mail.microsoft OR from:email.teams.microsoft.com OR from:cours.cyu.fr OR moodle';
 const srcOf=t=>{const a=(t.addr+' '+t.from).toLowerCase();return/linkedin/.test(a)?['LinkedIn','li']:/teams|microsoft/.test(a)?['Teams','']:/moodle|cours\.cyu/.test(a+' '+(t.subj||'').toLowerCase())?['Moodle','']:['École','']};
 let news=null,nw=null,moodle=null,mdw=null;
