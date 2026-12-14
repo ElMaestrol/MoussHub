@@ -21,6 +21,8 @@ perso_path = os.path.join(here, 'perso.json')
 perso = open(perso_path, encoding='utf-8').read() if os.path.exists(perso_path) else 'null'
 perso = perso.replace('</', '<\\/')
 html = html.replace(marker, '<script>\n' + shim + '\nwindow.MH_PERSO = ' + perso + ';\n</script>\n' + marker)
+# Dans les scripts intégrés, écrire https:\/\/ au lieu de https:// (même valeur en JavaScript)
+html = re.sub(r'(<script>)(.*?)(</script>)', lambda m: m.group(1) + m.group(2).replace('https://', 'https:\\/\\/') + m.group(3), html, flags=re.S)
 open(os.path.join(dist, 'Index.html'), 'w', encoding='utf-8').write(html)
 
 seed = json.load(open(os.path.join(here, 'seed.json'), encoding='utf-8'))
