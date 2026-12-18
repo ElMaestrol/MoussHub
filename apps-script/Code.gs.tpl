@@ -97,7 +97,8 @@ function calEvents(inputJson) {
     events: evs.map(e => ({
       summary: e.getTitle(),
       location: e.getLocation(),
-      start: e.isAllDayEvent() ? { date: ymd_(e.getAllDayStartDate()) } : { dateTime: e.getStartTime().toISOString() }
+      start: e.isAllDayEvent() ? { date: ymd_(e.getAllDayStartDate()) } : { dateTime: e.getStartTime().toISOString() },
+      end: e.isAllDayEvent() ? { date: ymd_(e.getAllDayEndDate()) } : { dateTime: e.getEndTime().toISOString() }
     }))
   });
 }
