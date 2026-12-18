@@ -11,11 +11,13 @@ const snap = (c, fromCache) => {
   return { docs: Object.keys(o).map(id => ({ id, exists: true, data: () => o[id], metadata: { fromCache, hasPendingWrites: false } })), metadata: { fromCache, hasPendingWrites: false } };
 };
 const emit = fromCache => COLS.forEach(c => (listeners[c] || []).forEach(l => l.next(snap(c, fromCache))));
-let pending = 0;
+let pending = 0, wseq = 0;
 async function refresh() {
   if (loading) return loading;
+  const seq0 = wseq;
   loading = run('getAll').then(j => {
-    if (pending) return; // une écriture est en cours : on garde l'état local
+    // une écriture a eu lieu depuis le lancement (ou attend encore) : cette réponse est périmée
+    if (pending || Object.keys(outbox).length || wseq !== seq0) return;
     cache = JSON.parse(j);
     try { localStorage.setItem('mh-cache', j); } catch (e) {}
     emit(false);
@@ -26,15 +28,50 @@ try { const j = localStorage.getItem('mh-cache'); if (j) cache = JSON.parse(j); 
 setInterval(() => { if (!document.hidden) refresh(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
-const chain = {};
+/* Écritures regroupées : les changements rapprochés (frappe d'une note, barre d'avancement…)
+   partent ensemble en un seul appel. La file est gardée dans le téléphone tant qu'elle n'est
+   pas enregistrée sur Drive, pour ne rien perdre si l'appli se ferme. */
+let outbox = {}, waiters = [], timer = null, firstAt = 0, flushing = Promise.resolve();
+try { outbox = JSON.parse(localStorage.getItem('mh-outbox') || '{}') || {}; } catch (e) { outbox = {}; }
+const saveLocal = () => { try { localStorage.setItem('mh-outbox', JSON.stringify(outbox)); localStorage.setItem('mh-cache', JSON.stringify(cache)); } catch (e) {} };
+function flush() {
+  clearTimeout(timer); timer = null; firstAt = 0;
+  const keys = Object.keys(outbox);
+  if (!keys.length) return flushing;
+  const batch = keys.map(k => { const i = k.indexOf('/'); return [k.slice(0, i), k.slice(i + 1), outbox[k]]; });
+  const sent = { ...outbox }, ws = waiters;
+  outbox = {}; waiters = [];
+  pending++;
+  flushing = flushing.then(() => run('setDocs', JSON.stringify(batch)))
+    .then(() => { saveLocal(); ws.forEach(w => w[0]()); },
+          e => { Object.keys(sent).forEach(k => { if (!(k in outbox)) outbox[k] = sent[k]; }); saveLocal(); ws.forEach(w => w[1](e)); schedule(5000); })
+    .finally(() => { pending--; });
+  return flushing;
+}
+function schedule(ms) {
+  const now = Date.now();
+  if (!firstAt) firstAt = now;
+  clearTimeout(timer);
+  // on attend un petit silence, mais jamais plus de 3 s après le premier changement
+  timer = setTimeout(flush, Math.max(0, Math.min(ms, firstAt + 3000 - now)));
+}
 function write(c, id, data) {
   cache = cache || {}; cache[c] = cache[c] || {};
   if (data === null) delete cache[c][id]; else cache[c][id] = data;
-  const k = c + '/' + id;
-  pending++;
-  chain[k] = (chain[k] || Promise.resolve()).then(() => run('setDoc', c, id, data === null ? null : JSON.stringify(data))).finally(() => { pending--; });
-  return chain[k];
+  wseq++;
+  outbox[c + '/' + id] = data === null ? null : JSON.stringify(data);
+  saveLocal();
+  schedule(800);
+  return new Promise((ok, ko) => waiters.push([ok, ko]));
 }
+// file restée en attente au dernier lancement : on l'applique et on l'envoie
+if (Object.keys(outbox).length) {
+  cache = cache || {};
+  Object.keys(outbox).forEach(k => { const i = k.indexOf('/'), c = k.slice(0, i), id = k.slice(i + 1); cache[c] = cache[c] || {}; if (outbox[k] === null) delete cache[c][id]; else cache[c][id] = JSON.parse(outbox[k]); });
+  setTimeout(flush, 0);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+window.addEventListener('pagehide', () => flush());
 const db = {
   collection: c => ({
     onSnapshot(next, error) {
@@ -63,7 +100,9 @@ const mcp = {
   callTool: (server, tool, input) => call(server, tool, input).catch(e => { throw { code: (e && e.message) || 'tool_error' }; }),
   watchTool(server, tool, input, handler, opts) {
     let stopped = false;
-    const go = () => call(server, tool, input).then(result => { if (!stopped) handler({ type: 'data', result }); })
+    const lk = 'mh-t:' + server + '/' + tool + ':' + JSON.stringify(input);
+    try { const j = localStorage.getItem(lk); if (j) setTimeout(() => { if (!stopped) handler({ type: 'data', result: { payload: JSON.parse(j) }, fromCache: true }); }, 0); } catch (e) {}
+    const go = () => call(server, tool, input).then(result => { try { localStorage.setItem(lk, JSON.stringify(result.payload)); } catch (e) {} if (!stopped) handler({ type: 'data', result }); })
       .catch(e => { if (!stopped) handler({ type: 'error', error: { code: (e && e.message) || 'erreur' } }); });
     go();
     const iv = setInterval(() => { if (!document.hidden) go(); }, (opts && opts.refetchInterval) || 600000);

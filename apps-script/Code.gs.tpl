@@ -1,11 +1,9 @@
 /**
  * MoussHub : version Google Apps Script.
- * Tout tourne sur ton compte Google. Les données sont dans un fichier
- * « MoussHub – données.json » de ton Drive, créé au premier lancement.
+ * Tout tourne sur ton compte Google. Les données sont dans des fichiers JSON
+ * de ton Drive (voir « stockage » plus bas).
  */
 
-const DATA_NAME = 'MoussHub – données.json';
-const COLS = ['subjects', 'prog', 'fiches', 'tasks', 'days', 'grades', 'apps', 'meta', 'notes', 'cards'];
 const SEED = __SEED__;
 
 function doGet() {
@@ -15,65 +13,142 @@ function doGet() {
     .setFaviconUrl('https://raw.githubusercontent.com/ElMaestrol/MoussHub/main/icon-192.png');
 }
 
-/* ---------- stockage ---------- */
+/* ---------- stockage ----------
+ * Trois fichiers sur ton Drive :
+ *  « MoussHub – données (v2).json »  tout sauf les notes et les flashcards
+ *  « MoussHub – notes.json »          les notes
+ *  « MoussHub – flashcards.json »     les flashcards
+ * L'ancien fichier « MoussHub – données.json » n'est jamais modifié ni supprimé :
+ * il reste comme sauvegarde de l'état d'avant la séparation.
+ */
 
-function dataFile_() {
+const STORES = {
+  main:  { name: 'MoussHub – données (v2).json', prop: 'mainFileId',  cols: ['subjects', 'prog', 'fiches', 'tasks', 'days', 'grades', 'apps', 'meta'] },
+  notes: { name: 'MoussHub – notes.json',        prop: 'notesFileId', cols: ['notes'] },
+  cards: { name: 'MoussHub – flashcards.json',   prop: 'cardsFileId', cols: ['cards'] }
+};
+const storeOf_ = col => Object.keys(STORES).find(k => STORES[k].cols.indexOf(col) >= 0);
+const pick_ = (data, cols) => { const o = {}; cols.forEach(c => { o[c] = (data && data[c]) || {}; }); return o; };
+
+function legacyData_() {
+  const id = PropertiesService.getUserProperties().getProperty('dataFileId');
+  if (id) {
+    try { return JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString() || '{}'); } catch (e) { /* introuvable */ }
+  }
+  return SEED;
+}
+
+/* Première fois : on recopie l'ancien fichier dans les trois nouveaux (l'ancien ne bouge pas). */
+function ensureSplit_() {
   const props = PropertiesService.getUserProperties();
-  const id = props.getProperty('dataFileId');
+  if (props.getProperty('mainFileId')) return;
+  const lock = LockService.getUserLock();
+  lock.waitLock(20000);
+  try {
+    if (props.getProperty('mainFileId')) return;
+    const data = legacyData_();
+    ['notes', 'cards', 'main'].forEach(k => { // main en dernier : sa présence veut dire « séparation terminée »
+      const f = DriveApp.createFile(STORES[k].name, JSON.stringify(pick_(data, STORES[k].cols)), 'application/json');
+      props.setProperty(STORES[k].prop, f.getId());
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function storeFile_(k) {
+  ensureSplit_();
+  const props = PropertiesService.getUserProperties(), st = STORES[k];
+  const id = props.getProperty(st.prop);
   if (id) {
     try { return DriveApp.getFileById(id); } catch (e) { /* fichier supprimé : on le recrée */ }
   }
-  const file = DriveApp.createFile(DATA_NAME, JSON.stringify(SEED), 'application/json');
-  props.setProperty('dataFileId', file.getId());
-  return file;
+  const f = DriveApp.createFile(st.name, JSON.stringify(pick_(SEED, st.cols)), 'application/json');
+  props.setProperty(st.prop, f.getId());
+  return f;
 }
 
-function readAll_() {
-  const data = JSON.parse(dataFile_().getBlob().getDataAsString() || '{}');
-  COLS.forEach(c => { if (!data[c]) data[c] = {}; });
+function readStore_(k) {
+  const data = JSON.parse(storeFile_(k).getBlob().getDataAsString() || '{}');
+  STORES[k].cols.forEach(c => { if (!data[c]) data[c] = {}; });
   return data;
 }
 
 function getAll() {
-  return JSON.stringify(readAll_());
+  const all = {};
+  Object.keys(STORES).forEach(k => Object.assign(all, readStore_(k)));
+  return JSON.stringify(all);
 }
 
-function setDoc(col, id, json) {
-  if (COLS.indexOf(col) < 0) throw new Error('collection inconnue');
+/* Plusieurs changements d'un coup : [[collection, id, json|null], …]. Seuls les fichiers touchés sont réécrits. */
+function setDocs(batchJson) {
+  const batch = JSON.parse(batchJson);
+  batch.forEach(x => { if (!storeOf_(x[0])) throw new Error('collection inconnue'); });
+  ensureSplit_(); // avant de prendre le verrou (ensureSplit_ le prend lui-même la première fois)
   const lock = LockService.getUserLock();
   lock.waitLock(20000);
   try {
-    const data = readAll_();
-    if (json === null) delete data[col][id];
-    else data[col][id] = JSON.parse(json);
-    dataFile_().setContent(JSON.stringify(data));
+    const byStore = {};
+    batch.forEach(x => { const k = storeOf_(x[0]); (byStore[k] = byStore[k] || []).push(x); });
+    Object.keys(byStore).forEach(k => {
+      const data = readStore_(k);
+      byStore[k].forEach(([col, id, json]) => { if (json === null) delete data[col][id]; else data[col][id] = JSON.parse(json); });
+      storeFile_(k).setContent(JSON.stringify(data));
+    });
     return true;
   } finally {
     lock.releaseLock();
   }
 }
 
-/* ---------- Gmail (lecture seule) ---------- */
+function setDoc(col, id, json) {
+  return setDocs(JSON.stringify([[col, id, json]]));
+}
+
+/* ---------- Gmail (lecture seule) ----------
+ * Les détails des fils sont demandés tous en même temps (UrlFetchApp.fetchAll),
+ * et le résultat est gardé 3 minutes en cache.
+ */
 
 function gmailSearch(query, max) {
-  const list = Gmail.Users.Threads.list('me', { q: query || 'in:inbox', maxResults: Math.min(max || 20, 30) });
-  const threads = (list.threads || []).map(t => {
-    const th = Gmail.Users.Threads.get('me', t.id, { format: 'metadata', metadataHeaders: ['Subject', 'From', 'Date'] });
+  const q = query || 'in:inbox', n = Math.min(max || 20, 30);
+  const cache = CacheService.getUserCache(), key = 'gm:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, q + '|' + n));
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const list = Gmail.Users.Threads.list('me', { q: q, maxResults: n });
+  const ids = (list.threads || []).map(t => t.id);
+  let threads;
+  try {
+    const token = ScriptApp.getOAuthToken();
+    const base = 'https://gmail.googleapis.com/gmail/v1/users/me/threads/';
+    const qs = '?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date&fields=' + encodeURIComponent('id,snippet,messages(internalDate,snippet,labelIds,payload/headers)');
+    const res = UrlFetchApp.fetchAll(ids.map(id => ({ url: base + id + qs, headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true })));
+    threads = res.map((r, i) => {
+      if (r.getResponseCode() !== 200) throw new Error('gmail ' + r.getResponseCode());
+      return JSON.parse(r.getContentText());
+    });
+  } catch (e) {
+    // repli : un appel par fil, comme avant
+    threads = ids.map(id => Gmail.Users.Threads.get('me', id, { format: 'metadata', metadataHeaders: ['Subject', 'From', 'Date'] }));
+  }
+  const out = threads.map(th => {
     const msgs = th.messages || [];
     const m = msgs[msgs.length - 1] || {};
     const h = {};
     ((m.payload && m.payload.headers) || []).forEach(x => { h[x.name] = x.value; });
     return {
-      id: t.id,
+      id: th.id,
       subject: h.Subject || '',
       sender: h.From || '',
       date: m.internalDate ? new Date(+m.internalDate).toISOString() : '',
-      snippet: m.snippet || t.snippet || '',
+      snippet: m.snippet || th.snippet || '',
       labelIds: m.labelIds || [],
-      viewUrl: 'https://mail.google.com/mail/u/0/#all/' + t.id
+      viewUrl: 'https://mail.google.com/mail/u/0/#all/' + th.id
     };
   });
-  return JSON.stringify({ threads: threads });
+  const json = JSON.stringify({ threads: out });
+  try { cache.put(key, json, 180); } catch (e) { /* trop gros pour le cache : tant pis */ }
+  return json;
 }
 
 /* ---------- Google Agenda ---------- */

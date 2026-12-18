@@ -327,11 +327,11 @@ const ui={tf:'all',nf:'all',cf:'all',deck:'',showDone:false,editCh:false,editSub
 let db=null,mcp=null,synced=false,syncMsg='Connexion…';
 
 /* ---------- store ---------- */
-const chains={};
+// la passerelle garde l'ordre et regroupe les écritures : pas besoin d'attendre la précédente
 function put(col,id,data){S[col][id]=data;render();if(!db){toast('Hors ligne : pas enregistré');return}
- const p=col+'/'+id;chains[p]=(chains[p]||Promise.resolve()).then(()=>db.collection(col).doc(id).set(data)).catch(e=>toast('Enregistrement impossible ('+(e&&e.code||'erreur')+')'))}
+ Promise.resolve(db.collection(col).doc(id).set(data)).catch(e=>toast('Pas encore enregistré, nouvel essai dans 5 s ('+(e&&(e.code||e.message)||'erreur')+')'))}
 function del(col,id){delete S[col][id];render();if(!db)return;
- const p=col+'/'+id;chains[p]=(chains[p]||Promise.resolve()).then(()=>db.collection(col).doc(id).delete()).catch(()=>toast('Suppression impossible'))}
+ Promise.resolve(db.collection(col).doc(id).delete()).catch(()=>toast('Suppression pas encore enregistrée, nouvel essai dans 5 s'))}
 let tt;function toast(m){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.append(t)}t.textContent=m;clearTimeout(tt);tt=setTimeout(()=>t.remove(),2600)}
 
 /* ---------- derived ---------- */
@@ -420,22 +420,23 @@ function subHead(s,back,title){const c=col(s),ex=parseD(s.exam);
 /* ---------- page matière : tous les documents ---------- */
 const manualPct=sid=>{const v=(S.prog[sid]||{}).pct;return v==null?null:+v};
 const isAnal=f=>/analyse/i.test(f.t)||isSynth(f);
-const DF=[['all','Tout'],['Cours (CM)','Cours'],['TD','TD'],['Correction du TD','Corrections'],['Synthèse','Synthèses'],['exam','Sujets'],['Code R','Code R']];
+const DF=[['all','Tout'],['Cours (CM)','Cours'],['TD','TD'],['Correction du TD','Corrections'],['Synthèse','Synthèses'],['exam','Sujets'],['examcorr','Corrections d\'examen'],['Code R','Code R']];
+const isCorr=f=>/corr|solution/i.test(f.t);
 function partOf(s,f){const n=nrm(f.p+' '+f.t);const P=(s.parts||[]).find(x=>new RegExp(x.k).test(n));if(P)return P.n;const ch=(s.chapters||[]).find(c=>kmatch(c,f));return ch?.part||''}
 function chapOf(s,f){const ch=(s.chapters||[]).find(c=>kmatch(c,f));return ch?ch.t.replace(/^(Chapitre|Ch\.)\s*/,'Ch. ').split(' – ')[0]:''}
 function vMatiere(id){const s0=S.subjects[id];if(!s0)return`<p class="mut">${synced?'Matière introuvable.':'Chargement…'}</p><a href="#cours">← Retour aux cours</a>`;
  const s={id,...s0},c=col(s),ex=parseD(s.exam),chs=s.chapters||[],cc=isCC(s),st=docState(id,s);
  const all=(docs[id]?.f||[]),anal=all.filter(isAnal).sort((a,b)=>/programme|analyse/i.test(b.t)-/programme|analyse/i.test(a.t)),rest=all.filter(f=>!isAnal(f));
- const kindOf=f=>isExam(f)?'exam':docKind(f),flt=ui.df||'all';
+ const kindOf=f=>isExam(f)?(isCorr(f)?'examcorr':'exam'):docKind(f),flt=ui.df||'all';
  const shown=rest.filter(f=>flt==='all'||kindOf(f)===flt);
  const count=k=>k==='all'?rest.length:rest.filter(f=>kindOf(f)===k).length;
  const ed=all.filter(isExam).filter(f=>!isAnal(f)),s1=s1Keys(id).reduce((a,k)=>a+(docs[k]?.f||[]).filter(isExam).length,0);
  const v=manualPct(id);
  const parts=[...new Set(shown.map(f=>partOf(s,f)))].sort((a,b)=>(a===''?1:0)-(b===''?1:0));
- const KL={'exam':'Sujets d\'examen'};
- const row=f=>{const ch=chapOf(s,f);return docLink(f,false,`<span class="dk">${esc(KL[kindOf(f)]||kindOf(f))}</span>${ch?`<span class="dk ch">${esc(ch)}</span>`:''}`)};
- const list=parts.map(P=>{const L=shown.filter(f=>partOf(s,f)===P);const byK=flt==='all'?[...DK,'exam'].map(k=>[k,L.filter(f=>kindOf(f)===k)]).filter(x=>x[1].length):[[flt,L]];
-  return`${parts.length>1||P?`<h3 class="ph">${esc(P||'Général')}</h3>`:''}${byK.map(([k,l])=>`${flt==='all'?`<div class="grp">${esc(KL[k]||k)} · ${l.length}</div>`:''}${l.map(row).join('')}`).join('')}`}).join('');
+ const KL={'exam':'Sujets d\'examen','examcorr':'Corrections d\'examen'};
+ const row=(f,P)=>{const c0=chapOf(s,f),ch=c0&&nrm(c0)!==nrm(P||'')?c0:'';return docLink(f,false,`<span class="dk">${esc(KL[kindOf(f)]||kindOf(f))}</span>${ch?`<span class="dk ch">${esc(ch)}</span>`:''}`)};
+ const list=parts.map(P=>{const L=shown.filter(f=>partOf(s,f)===P);const byK=flt==='all'?[...DK,'exam','examcorr'].map(k=>[k,L.filter(f=>kindOf(f)===k)]).filter(x=>x[1].length):[[flt,L]];
+  return`${parts.length>1||P?`<h3 class="ph">${esc(P||'Général')}</h3>`:''}${byK.map(([k,l])=>`${flt==='all'?`<div class="grp">${esc(KL[k]||k)} · ${l.length}</div>`:''}${l.map(f=>row(f,P)).join('')}`).join('')}`}).join('');
  return `<div style="--c:${c};--cs:${(BL[s.bloc]||BL.culture).s}"><a href="#cours" class="mut" style="text-decoration:none">← Cours</a>
  <header class="shead" style="margin-top:10px"><span class="tag" style="background:${c};color:#fff">${esc((BL[s.bloc]||BL.culture).n)}</span><h1>${esc(s.name)}</h1>
  <div class="mut">${esc(s.prof||'')}${s.ects?` · ${esc(s.ects)} ECTS`:''}${ex?` · examen ${esc(fmtD(ex,{day:'numeric',month:'short'}))} <b style="color:var(--ink)">${dayDiff(ex)>=0?'J-'+dayDiff(ex):'passé'}</b>`:cc?' · contrôle continu':''}</div>
@@ -445,7 +446,7 @@ function vMatiere(id){const s0=S.subjects[id];if(!s0)return`<p class="mut">${syn
  ${cc?`<section class="card" style="margin-bottom:16px"><h2>Contrôle continu</h2><p style="margin:0 0 6px;font-size:15px">${esc(s.eval||'Contrôle continu')}. Pas de partiel : tout se fait en classe. Note ici ce que la prof vous demande.</p>
   ${tasks().filter(t=>t.sub===id&&!t.done).map(taskRow).join('')||'<p class="mut">Aucune tâche en cours pour cette matière.</p>'}
   <form class="row" data-f="subtask" data-id="${esc(id)}" style="margin-top:12px"><input id="st-title" placeholder="Ce que la prof a demandé…" style="flex:2 1 180px" aria-label="Nouvelle tâche"><input id="st-due" type="date" style="flex:1 1 130px" aria-label="Pour le"><button class="btn">Ajouter</button></form></section>`:''}
- ${anal.length?`<div class="feat">${anal.map(f=>`<button class="fcard" data-a="doc" data-u="${esc(f.u||'')}" data-t="${esc(f.t)}"><span class="tic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span><b>${/analyse|annale/i.test(f.t)?'Analyse des annales':'Synthèse'}</b><small>${esc(f.t)}</small></span></button>`).join('')}</div>`:''}
+ ${anal.length?`<div class="feat">${anal.map(f=>`<button class="fcard" data-a="doc" data-u="${esc(f.u||'')}" data-t="${esc(f.t)}"><span class="tic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>${(L=>`<span><b>${L}</b>${nrm(f.t)!==nrm(L)?`<small>${esc(f.t)}</small>`:f.d?`<small>Mis à jour le ${esc(f.d)}</small>`:''}</span>`)(/analyse|annale/i.test(f.t)?'Analyse des annales':'Synthèse')}</button>`).join('')}</div>`:''}
  <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Documents</h2><small>${all.length} fichier${all.length>1?'s':''}</small></div>
  ${st&&!all.length?`<p class="mut">${st}</p>`:`<div class="chips" style="margin:12px 0 4px">${DF.filter(([k])=>k==='all'||count(k)).map(([k,n])=>`<button class="chip ${flt===k?'on':''}" data-a="df" data-v="${k}">${n}${k!=='all'?` · ${count(k)}`:''}</button>`).join('')}</div>
  <div class="docs">${list||'<p class="mut">Aucun document.</p>'}</div>`}</section>
@@ -479,7 +480,8 @@ function vExam(id){const s0=S.subjects[id];if(!s0)return'<p class="mut">Chargeme
  ${s.annales?`<button class="btn g s" data-a="annopen" style="margin-top:10px">${ui.annOpen?'Masquer le résumé':'Voir le résumé ici'}</button>${ui.annOpen?'<div class="md" id="ann" style="margin-top:10px"></div>':''}`:''}</section>
  </div>
  <section class="card" style="margin-top:16px"><h2>Annales</h2><div class="docs">
- ${mine.length?`<div class="grp">Ton dossier Cours · ${mine.length}</div>${mine.map(f=>docLink(f)).join('')}`:''}
+ ${(m1=>m1.length?`<div class="grp">Sujets · ton dossier Cours · ${m1.length}</div>${m1.map(f=>docLink(f)).join('')}`:'')(mine.filter(f=>!isCorr(f)))}
+ ${(m2=>m2.length?`<div class="grp">Corrections d'examen · ton dossier Cours · ${m2.length}</div>${m2.map(f=>docLink(f)).join('')}`:'')(mine.filter(isCorr))}
  ${s1e.length?`<div class="grp">S1 GM · anciens élèves · ${s1e.length}</div>${s1e.map(f=>docLink(f)).join('')}`:''}
  ${old.length?`<div class="grp">Archives 2025-26 · ${old.length}</div>${old.map(f=>docLink(f)).join('')}`:''}
  ${!mine.length&&!s1e.length&&!old.length?`<p class="mut">${st||'Aucune annale trouvée dans ton Drive pour cette matière.'}</p>`:''}
@@ -539,7 +541,7 @@ function vChrono(){const tm=S.meta.timer||{},on=!!tm.start,sl=subs(),po=pomoCfg(
  <div class="row" style="justify-content:center;margin:4px 0 14px"><button class="chip ${po.on?'on':''}" data-a="pomotog">🍅 Mode Pomodoro ${po.on?'activé':'désactivé'}</button></div>`}
  ${tm.mode==='pomo'?`<div class="row" style="justify-content:center">${tm.phase==='wait'?`<button class="btn" data-a="pnext" style="min-width:200px;font-size:18px">Session suivante</button>`:`<button class="btn g" data-a="pskip">${tm.phase==='work'?'Passer à la pause':'Terminer la pause'}</button>`}<button class="btn" data-a="stop" style="background:var(--bad);color:#fff">Arrêter</button></div>`
  :`<button class="btn" data-a="${on?'stop':'start'}" style="min-width:200px;font-size:18px;background:${on?'var(--bad)':'var(--ma)'};color:#fff">${on?'Arrêter et enregistrer':po.on?'Démarrer un Pomodoro':'Démarrer'}</button>${on?' <button class="btn x" data-a="cancel">Annuler</button>':''}`}
- ${po.on&&!on?`<form class="pomof" data-f="pomocfg"><label>Travail (min)<input id="po-w" type="number" min="5" max="120" value="${po.w}"></label><label>Pause (min)<input id="po-b" type="number" min="1" max="60" value="${po.b}"></label><label>Longue pause<input id="po-lb" type="number" min="1" max="60" value="${po.lb}"></label><label>Longue pause toutes les<input id="po-n" type="number" min="2" max="10" value="${po.n}"></label><button class="btn g s">Enregistrer</button></form>`:''}
+ ${po.on&&!on?`<form class="pomof" data-f="pomocfg"><label>Travail (min)<input id="po-w" type="number" min="1" max="120" value="${po.w}"></label><label>Pause (min)<input id="po-b" type="number" min="1" max="60" value="${po.b}"></label><label>Longue pause<input id="po-lb" type="number" min="1" max="60" value="${po.lb}"></label><label>Longue pause toutes les<input id="po-n" type="number" min="2" max="10" value="${po.n}"></label><button class="btn g s">Enregistrer</button></form>`:''}
  <p class="mut" style="margin:12px 0 0;font-size:13px">${po.on||tm.mode==='pomo'?'Un son retentit à la fin de chaque phase, tant que MoussHub est ouvert. Le temps de travail est ajouté à tes statistiques.':'Le chrono continue même si tu fermes l\'appli, et tu peux l\'arrêter depuis un autre appareil.'}</p></section>
  <div class="grid"><section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Cette semaine</h2><b>${fmtM(tot)}</b></div><small>moyenne ${fmtM(tot/(((new Date().getDay()+6)%7)+1))} par jour${st.goal?' · objectif '+fmtM(st.goal)+'/jour':''}</small>${barsHTML(wd,wm,mx,st.goal)}</section>
  <section class="card"><h2>Par matière</h2>${pl.length?pl.map(([k,v])=>{const s=S.subjects[k];return`<div class="hb"><span>${esc(subName(k)||'Autre')}</span><span class="bar"><i style="width:${v/pm*100}%;background:${s?col(s):'var(--mut)'}"></i></span><b>${fmtM(v)}</b></div>`}).join(''):'<p class="mut">Lance le chrono pour voir où passe ton temps.</p>'}</section>
@@ -929,7 +931,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.datas
  case'addtime':{const m=+v('m-min');if(m>0){addMin(v('m-sub'),m,v('m-day')||dkey(new Date()));toast(fmtM(m)+' ajoutées')}break}
  case'plancfg':{const pl={};for(let i=0;i<7;i++)pl[i]=v('pl-'+i);ui.plOpen=true;put('meta','settings',{...clone(S.meta.settings),plages:pl,slotMin:Math.max(30,+v('pc-m')||90)});toast('Plages enregistrées');break}
  case'addslot':{const k=v('as-d'),a=toMin(v('as-s')),e=toMin(v('as-e'));if(!k||a==null||e==null||e<=a){toast('Vérifie le jour et les heures');return}const sid=v('as-sub');saveSlots(d=>d.list.push({id:uid(),k,s:fromMin(a),e:fromMin(e),sid,u:'perso',cid:'',lab:v('as-l')||'Révision',done:false}));toast('Créneau ajouté');break}
- case'pomocfg':{const po=pomoCfg();put('meta','settings',{...clone(S.meta.settings),pomo:{...po,w:Math.max(5,+v('po-w')||25),b:Math.max(1,+v('po-b')||5),lb:Math.max(1,+v('po-lb')||15),n:Math.max(2,+v('po-n')||4)}});toast('Pomodoro réglé');break}
+ case'pomocfg':{const po=pomoCfg();put('meta','settings',{...clone(S.meta.settings),pomo:{...po,w:Math.max(1,+v('po-w')||25),b:Math.max(1,+v('po-b')||5),lb:Math.max(1,+v('po-lb')||15),n:Math.max(2,+v('po-n')||4)}});toast('Pomodoro réglé');break}
  case'goal':put('meta','settings',{...clone(S.meta.settings),goal:+v('g-min')||0});toast('Objectif enregistré');break;
  case'addgrade':{const x={sub:v('g-sub'),l:v('g-lab'),v:+v('g-val'),w:+v('g-w')||1};if(!x.l||isNaN(x.v))return;put('grades',uid(),x);break}
  case'nfsave':{const n=v('nf-name');if(!n)return;let list=folders().map(x=>({...x}));if(ui.nfEdit==='ren'){const c=list.find(x=>x.id===ui.nf);if(c)c.n=n}else{const id=uid();list.push({id,n});ui.nf=id}ui.nfEdit=null;put('meta','nfolders',{list});break}
