@@ -793,7 +793,26 @@ function openSlot(kind,id){const ov=document.getElementById('ov');let x,s,h='';
 let pending=false;
 function route(){return(location.hash||'#accueil').slice(1)||'accueil'}
 function busy(){const a=document.activeElement;return a&&main.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'}
-function render(force){if(!force&&busy()){pending=true;return}pending=false;const r=route();
+/* ---- protection des formulaires ----
+ Un redessin venu d'un rafraîchissement (synchro, agenda, mails…) n'a pas lieu tant qu'un formulaire
+ contient une saisie non envoyée. Et quand on redessine quand même (action de l'utilisateur), les champs
+ modifiés sont remis tels quels, sauf ceux du formulaire qu'on vient d'envoyer. */
+let userEv=false,sentForm=null;
+['click','submit','keydown','change'].forEach(t=>document.addEventListener(t,e=>{userEv=true;if(t==='submit')sentForm=e.target;setTimeout(()=>{userEv=false;sentForm=null})},true));
+const formFields=()=>[...main.querySelectorAll('form[data-f] input, form[data-f] textarea, form[data-f] select')].filter(el=>!/^(hidden|submit|button|reset|image)$/.test(el.type));
+function fieldDirty(el){if(el.type==='checkbox'||el.type==='radio')return el.checked!==el.defaultChecked;if(el.type==='file')return!!(el.files&&el.files.length);
+ if(el.tagName==='SELECT'){const o=[...el.options];let d=o.findIndex(x=>x.defaultSelected);if(d<0)d=el.multiple?-1:0;return el.multiple?o.some(x=>x.selected!==x.defaultSelected):el.selectedIndex!==d}
+ return el.value!==el.defaultValue}
+const formDirty=()=>formFields().some(fieldDirty);
+const fieldKey=(el,i)=>{const f=el.closest('form');return(f?.dataset.f||'')+'|'+(f?.dataset.id||'')+'|'+(el.id||el.name||'#'+i)};
+function saveFields(){const out=[];const byForm=new Map();formFields().forEach(el=>{const f=el.closest('form');if(f===sentForm)return;const L=byForm.get(f)||[];L.push(el);byForm.set(f,L)});
+ byForm.forEach(L=>L.forEach((el,i)=>{if(fieldDirty(el)&&el.type!=='file')out.push([fieldKey(el,i),el.type==='checkbox'||el.type==='radio'?{c:el.checked}:el.tagName==='SELECT'&&el.multiple?{m:[...el.options].map(o=>o.selected)}:{v:el.value}])}));
+ const a=document.activeElement;return{out,focus:a&&main.contains(a)&&a.id?a.id:''}}
+function restoreFields(k){if(!k.out.length&&!k.focus)return;const m=new Map(k.out),byForm=new Map();
+ formFields().forEach(el=>{const f=el.closest('form');const L=byForm.get(f)||[];L.push(el);byForm.set(f,L)});
+ byForm.forEach(L=>L.forEach((el,i)=>{const x=m.get(fieldKey(el,i));if(!x)return;if('c'in x)el.checked=x.c;else if('m'in x)[...el.options].forEach((o,j)=>o.selected=!!x.m[j]);else el.value=x.v}));
+ if(k.focus&&!userEv){const el=document.getElementById(k.focus);if(el&&el!==document.activeElement)try{el.focus({preventScroll:true})}catch(e){}}}
+function render(force){if(!force&&!userEv&&(busy()||formDirty())){pending=true;return}pending=false;const r=route();const keep=saveFields();
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',r===a.dataset.r||(/^(m|mc|me|md|c)-/.test(r)&&a.dataset.r==='cours')||(a.dataset.r==='plus'&&(MORE.some(([k])=>k===r)||r.startsWith('n-')))||(a.dataset.r==='notes'&&r.startsWith('n-'))));
  main.innerHTML=r.startsWith('n-')?vNote(r.slice(2)):r==='notes'?vNotes():r==='cartes'?vCartes():r==='moyennes'?vMoyennes():r==='planning'?vPlanning():r==='cours'?vCours():r.startsWith('m-')?vMatiere(r.slice(2)):r.startsWith('mc-')?vChapList(r.slice(3)):r.startsWith('me-')?vExam(r.slice(3)):r.startsWith('md-')?vDocs(r.slice(3)):r.startsWith('c-')?vChap(...r.slice(2).split('--')):r==='taches'?vTaches():r==='chrono'?vChrono():r==='carriere'?vCarriere():r==='mails'?vMails():vHome();
  if(r==='mails')watchMails();
@@ -801,10 +820,11 @@ function render(force){if(!force&&busy()){pending=true;return}pending=false;cons
  if(r==='accueil')watchNews();
  if(r==='planning'){const c=main.querySelector('.cal'),t=c&&c.querySelector('.ccol.today');if(t)c.scrollLeft=Math.max(0,t.offsetLeft-60);if(!ui.calScrolled){ui.calScrolled=1;const cb=main.querySelector('.cbody');if(cb)scrollTo(0,cb.getBoundingClientRect().top+scrollY+((ui.pv==='jour'?8:15)-H0)*PX-120)}}
  if(/^(m|mc|me|md|c)-/.test(r))watchDocs(rsid(r));
- const ann=document.getElementById('ann');if(ann){const s=S.subjects[rsid(r)];renderMd(ann,s?.annales||'')}}
+ const ann=document.getElementById('ann');if(ann){const s=S.subjects[rsid(r)];renderMd(ann,s?.annales||'')}
+ restoreFields(keep)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&nCur)flushNote(nCur)});
 addEventListener('pagehide',()=>{if(nCur)flushNote(nCur)});
-main.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!busy())render()},400));
+main.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!busy()&&!formDirty())render()},400));
 addEventListener('hashchange',()=>{if(nCur&&route()!=='n-'+nCur)leaveNote();ui.editCh=false;ui.editSub=false;ui.chMore=false;ui.annOpen=false;if(!/^m-/.test(route()))ui.df='all';render(true);scrollTo(0,0)});
 
 /* ---------- markdown + math ---------- */
@@ -923,7 +943,7 @@ document.addEventListener('keydown',e=>{const t=e.target;
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f,v=id=>(document.getElementById(id)?.value||'').trim();
  switch(f){
  case'quick':{const t=v('q-title');if(!t)return;const d=new Date();d.setDate(d.getDate()+1);put('tasks',uid(),{title:t,kind:'devoir',due:dkey(d),done:false,at:Date.now()});break}
- case'addtask':{const t={title:v('t-title'),kind:v('t-kind'),sub:v('t-sub'),due:v('t-due'),done:false,at:Date.now()};if(!t.title)return;const id=uid();put('tasks',id,t);if(document.getElementById('t-rem')?.checked&&t.due)remind(t,id);break}
+ case'addtask':{const t={title:v('t-title'),kind:v('t-kind'),sub:v('t-sub'),due:v('t-due'),done:false,at:Date.now()};if(!t.title)return;const rem=!!document.getElementById('t-rem')?.checked,id=uid();put('tasks',id,t);if(rem&&t.due)remind(t,id);break}
  case'addsub':{const n=v('ns-name');if(!n)return;const id=n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||uid();put('subjects',S.subjects[id]?id+'-'+uid():id,{name:n,bloc:v('ns-bloc'),chapters:[]});break}
  case'savesub':{const id=e.target.dataset.id,s=clone(S.subjects[id]);Object.assign(s,{name:v('es-name')||s.name,short:v('es-short'),prof:v('es-prof'),bloc:v('es-bloc'),exam:v('es-exam'),ects:v('es-ects')===''?null:+v('es-ects'),drive:v('es-drive'),eval:v('es-eval')});ui.editSub=false;put('subjects',id,s);break}
  case'addch':{const t=v('nc');if(!t)return;const sid=rsid(route()),s=clone(S.subjects[sid]);s.chapters=s.chapters||[];s.chapters.push({id:uid(),t});put('subjects',sid,s);break}
@@ -1011,7 +1031,7 @@ render(true);
  const to=setTimeout(()=>{if(!synced){syncMsg='Synchronisation lente… tes données peuvent ne pas être à jour';render()}},10000);
  try{db=await cl.use('db')}catch(e){db=null}
  if(!db){clearTimeout(to);syncMsg='Synchronisation indisponible';render();}
- else{let n=0;COLS.forEach(c=>{let first=true;db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});S[c]=o;if(first&&!snap.metadata.fromCache){first=false;if(++n===COLS.length){synced=true;clearTimeout(to);syncMsg='Synchronisé';migrate()}}render()},err=>{clearTimeout(to);syncMsg='Erreur de synchronisation ('+(err?.code||'?')+')';render()})})}
+ else{let n=0;COLS.forEach(c=>{let first=true;db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});const same=!first&&JSON.stringify(o)===JSON.stringify(S[c]);if(same)return;S[c]=o;if(first&&!snap.metadata.fromCache){first=false;if(++n===COLS.length){synced=true;clearTimeout(to);syncMsg='Synchronisé';migrate()}}render()},err=>{clearTimeout(to);syncMsg='Erreur de synchronisation ('+(err?.code||'?')+')';render()})})}
  try{mcp=await cl.use('mcp')}catch(e){mcp=null}
  if(mcp){const go=()=>{watchAgenda();render()};let w=0;const iv=setInterval(()=>{if(synced||++w>16){clearInterval(iv);go()}},250)}
 })();

@@ -11,13 +11,15 @@ const snap = (c, fromCache) => {
   return { docs: Object.keys(o).map(id => ({ id, exists: true, data: () => o[id], metadata: { fromCache, hasPendingWrites: false } })), metadata: { fromCache, hasPendingWrites: false } };
 };
 const emit = fromCache => COLS.forEach(c => (listeners[c] || []).forEach(l => l.next(snap(c, fromCache))));
-let pending = 0, wseq = 0;
+let pending = 0, wseq = 0, lastJ = null;
 async function refresh() {
   if (loading) return loading;
   const seq0 = wseq;
   loading = run('getAll').then(j => {
     // une écriture a eu lieu depuis le lancement (ou attend encore) : cette réponse est périmée
     if (pending || Object.keys(outbox).length || wseq !== seq0) return;
+    if (j === lastJ) return; // rien n'a changé depuis la dernière synchro : on ne redessine pas
+    lastJ = j;
     cache = JSON.parse(j);
     try { localStorage.setItem('mh-cache', j); } catch (e) {}
     emit(false);
