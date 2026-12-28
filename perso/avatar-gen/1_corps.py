@@ -7,7 +7,7 @@ def imp(p,k):
 HS=imp("mpfb.services.humanservice","HumanService");TS=imp("mpfb.services.targetservice","TargetService")
 HOP=imp("mpfb.entities.objectproperties","HumanObjectProperties")
 OUT=sys.argv[-1] if sys.argv[-1].endswith('.glb') else '/tmp/claude-0/s/511955893361/scratchpad/gen/fig.glb'
-BASE=dict(gender=1.0,age=0.5,muscle=0.92,weight=0.5,height=0.55,proportions=0.95,african=0.55,caucasian=0.25,asian=0.2)
+BASE=dict(gender=1.0,age=0.5,muscle=1.0,weight=0.42,height=0.55,proportions=0.95,african=0.55,caucasian=0.25,asian=0.2)
 VAR={'lourd':dict(weight=0.95),'fin':dict(weight=0.2),'muscle':dict(muscle=1.0),'sec':dict(muscle=0.4)}
 h=HS.create_human();me=h.data
 def setm(d):
@@ -22,6 +22,20 @@ setm(BASE);base=mix();vars={}
 for nm,d in VAR.items():
     setm({**BASE,**d});vars[nm]=mix()
 setm(BASE)
+# v18 : sangle abdominale, pectoraux, dos, bras et cuisses plus dessinés (cibles MakeHuman CC0)
+TD='/tmp/claude-0/s/511955893361/scratchpad/dl/mpfb2/src/mpfb/data/targets/'
+XT=[('stomach/stomach-tone-incr',1.0),('torso/torso-muscle-pectoral-incr',.45),('torso/torso-muscle-dorsi-incr',.45),('torso/measure-waist-circ-decr',.25),
+ ('arms/l-upperarm-muscle-incr',.45),('arms/r-upperarm-muscle-incr',.45),('arms/l-upperarm-shoulder-muscle-incr',.4),('arms/r-upperarm-shoulder-muscle-incr',.4),
+ ('arms/l-lowerarm-muscle-incr',.3),('arms/r-lowerarm-muscle-incr',.3),('legs/l-upperleg-muscle-incr',.3),('legs/r-upperleg-muscle-incr',.3),('legs/l-lowerleg-muscle-incr',.3),('legs/r-lowerleg-muscle-incr',.3)]
+ref=mix();dx=np.zeros_like(ref)
+for f,w in XT:
+    before=set(k.name for k in me.shape_keys.key_blocks)
+    TS.load_target(h,TD+f+'.target.gz',weight=1.0)
+    kn=[k for k in me.shape_keys.key_blocks if k.name not in before][0]
+    a=np.zeros(len(me.vertices)*3);kn.data.foreach_get('co',a);b0=np.zeros(len(me.vertices)*3);me.shape_keys.key_blocks[0].data.foreach_get('co',b0);d=(a-b0).reshape(-1,3)
+    print('XT',f,float(np.abs(d).max()));dx+=w*d;h.shape_key_remove(kn)
+base=base+dx
+for nm in vars: vars[nm]=vars[nm]+dx
 # applique la forme de base, retire les clés
 bpy.context.view_layer.objects.active=h;h.select_set(True)
 h.shape_key_clear();me.vertices.foreach_set('co',base.ravel());me.update()
@@ -59,7 +73,7 @@ keep=set(v.index for v in me.vertices if ingroup(v,'body'))
 bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.index not in keep],context='VERTS');bm.to_mesh(me);bm.free()
 h.name='corps';me.name='corps'
 # --- short : faces du corps entre deux plans, décollées de la peau ---
-HEM,WAIST=0.585,1.045
+HEM,WAIST=0.70,1.05
 sh=h.copy();sh.data=h.data.copy();sh.name='short';sh.data.name='short';bpy.context.collection.objects.link(sh)
 bm=bmesh.new();bm.from_mesh(sh.data);bm.faces.ensure_lookup_table()
 dead=[f for f in bm.faces if not all(HEM-0.04<v.co.z<WAIST+0.04 and abs(v.co.x)<0.24 for v in f.verts)]
@@ -70,8 +84,14 @@ for co,no in [((0,0,HEM),(0,0,1)),((0,0,WAIST),(0,-0.06,-1))]:
 bm.normal_update()
 sk=bm.verts.layers.shape
 for v in bm.verts:
-    t=max(0.0,min(1.0,(0.70-v.co.z)/0.12))   # évasement vers l'ourlet
-    off=v.normal*(0.010+0.012*t)
+    # short de boxe thaï : jambes larges et évasées, ceinture haute et épaisse
+    t=max(0.0,min(1.0,(0.86-v.co.z)/0.16))**1.3
+    nx=v.normal.copy();nx.z=0
+    inner=(nx.x*v.co.x)<0 and v.co.z<0.90          # face intérieure de la cuisse
+    k=0.35 if inner else 1.0
+    off=nx*(0.011+0.055*t*k)
+    if abs(v.co.x)<0.025: off.x*=abs(v.co.x)/0.025      # pas de jour à l'entrejambe
+    if v.co.z>WAIST-0.07: off=nx*0.016               # ceinture
     off.z=0
     v.co+=off
     for L in sk.values(): v[L]+=off

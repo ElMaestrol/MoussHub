@@ -59,13 +59,22 @@ for k in range(6):
     a=np.asarray(bl,np.float32);m=np.asarray(mb,np.float32)[...,None]/255
     fill=np.where(m>0.01,a/np.maximum(m,1e-3),a);cur=np.asarray(im,np.float32);v=np.asarray(msk)[...,None]>0
     im=Image.fromarray(np.clip(np.where(v,cur,fill),0,255).astype('uint8'));msk=Image.fromarray(((np.asarray(mb)>3)*255).astype('uint8'))
+# v18 : abdominaux (sillons : ligne blanche, intersections tendineuses, bords latéraux)
+ax=np.abs(x);fr=(Nn[...,1]<-0.3)&(ax<0.12)&(z>0.97)&(z<1.34)&valid
+la=np.exp(-(x/0.010)**2)*ss(0.99,1.04,z)*(1-ss(1.29,1.33,z))
+it=sum(np.exp(-((z-zi-0.012*(ax/0.07)**2)/0.0105)**2)*(1-ss(0.065,0.092,ax))*(1.0 if zi>1.15 else .6) for zi in (1.168,1.236,1.302))
+sl=np.exp(-((ax-0.09)/0.014)**2)*ss(0.99,1.06,z)*(1-ss(1.27,1.32,z))
+ABS=np.clip(np.maximum(np.maximum(la,it*.95),sl*.8),0,1)*fr
+ABS=np.asarray(Image.fromarray((ABS*255).astype('uint8')).filter(ImageFilter.GaussianBlur(2.5)),np.float32)/255
+np.save(G+'abs.npy',ABS)
+im=Image.fromarray(np.clip(np.asarray(im,np.float32)*(1-0.11*ABS[...,None]),0,255).astype('uint8'))
 im.save(G+'skin.jpg',quality=90)
 # rugosité (vert) : cheveux mats, lèvres/nez plus brillants. AO dans rouge pour aoMap
 rough=.66-.12*lips-.07*np.exp(-((x/.03)**2+((z-(ez-.03))/.05)**2+((y+.15)/.05)**2))+.25*hairm+.05*(n2-.5)
 orm=np.stack([np.clip(hairm,0,1),np.clip(rough,0,1),np.zeros_like(ao)],-1)
 Image.fromarray((orm*255).astype('uint8')).save(G+'orm.jpg',quality=88)
 # carte de normales fines (pores + cheveux)
-hgt=n3*.08+hairm*hn*1.2
+hgt=n3*.08+hairm*hn*1.2-ABS*2.6
 gx=np.roll(hgt,-1,1)-np.roll(hgt,1,1);gy=np.roll(hgt,-1,0)-np.roll(hgt,1,0);s=0.8
 nm=np.stack([-gx*s,gy*s,np.ones_like(gx)],-1);nm/=np.linalg.norm(nm,axis=-1,keepdims=True)
 Image.fromarray(((nm*.5+.5)*255).astype('uint8')).save(G+'nrm.jpg',quality=90)

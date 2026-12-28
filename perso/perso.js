@@ -75,6 +75,15 @@ function tileInfo(k){const st=pm();
   case'habits':{const h=habToday(),d=h.filter(x=>x.done).length;return[`${d}/${h.length}`,'faites aujourd\'hui',h.length?d/h.length:0]}
   case'troph':{const T=trophies();return[`${T.filter(t=>t.ok).length}/${T.length}`,'trophées',0]}}return['','',0]}
 function tilesHTML(tab){return`<div class="ptiles" role="navigation" aria-label="Rubriques">${[...PT,['troph','Trophées']].map(([k,n])=>{const[v,l,p]=tileInfo(k);return`<button class="ptile ${tab===k?'on':''}" data-a="ptab" data-v="${k}" style="--tc:${PTC[k]}" aria-pressed="${tab===k}"><i>${pico(k)}</i><span><b>${esc(n)}</b><small><em>${v}</em> ${l}</small></span>${p?`<u style="--p:${Math.min(1,p)}"></u>`:''}</button>`}).join('')}</div>`}
+function weekPerso(){const mon=sod(mondayOf(new Date())),m0=mon.getTime(),mk=dkey(mon),P=pm();
+ const ws=weekCount('pws'),bx=list('pfight').filter(f=>f.d&&f.d>=mk).length,
+  cm=list('pcardio').filter(c=>c.d&&c.d>=mk).reduce((a,c)=>a+(+c.dur||0),0),gs=+(P.goal||{})[weekType().t]||3,cg=+P.cardio||90;
+ const H=habs().map(h=>habRate(h)).filter(v=>v!=null),hr=H.length?Math.round(H.reduce((a,b)=>a+b,0)/H.length):null;
+ const nc=list('pcomp').filter(c=>c.d&&dayDiff(parseD(c.d))>=0).sort((a,b)=>a.d.localeCompare(b.d))[0];
+ const row=(l,v,g,c)=>`<div class="wkr"><span>${l}</span><span class="wkb"><i style="width:${Math.min(100,g?v/g*100:0)}%;background:${c}"></i></span><b>${v}${g?'/'+g:''}</b></div>`;
+ return`<section class="pcard pweek"><div class="row" style="justify-content:space-between"><h3>Cette semaine</h3><small>${esc(fmtD(mon,{day:'numeric',month:'short'}))} →</small></div>
+ ${row('Salle',ws,gs,'#e0662f')}${row('Boxe / MMA',bx,Math.max(2,(P.slots||[]).length),'#d23c3c')}${row('Cardio',cm,cg,'#1f9e74').replace(/<b>(\d+)\/(\d+)<\/b>/,'<b>$1/$2 min</b>')}
+ <div class="wkf"><span>Habitudes <b>${hr==null?'–':hr+' %'}</b></span>${nc?`<span>🥊 ${esc(nc.n||nc.name||'Compétition')} · <b>J-${dayDiff(parseD(nc.d))}</b></span>`:''}</div></section>`}
 function todayHTML(){const Q=questsToday(),nq=Q.filter(q=>q.done).length;
  return`<section class="pcard ptoday"><div class="row" style="justify-content:space-between"><h3>Aujourd'hui</h3><small class="${nq===Q.length&&Q.length?'okc':''}">${nq}/${Q.length}</small></div>
  ${Q.length?Q.map(q=>`<button class="qrow ${q.done?'on':''}" ${q.tab?`data-a="ptab" data-v="${q.tab}"`:q.act?`data-a="${q.act}"`:''}><i>${q.done?'✓':''}</i><span><b>${esc(q.t)}</b>${q.sub?`<small>${esc(q.sub)}</small>`:''}</span></button>`).join(''):'<p class="mut" style="font-size:14px;margin:6px 0 0">Rien de prévu. Profite !</p>'}</section>`}
@@ -84,7 +93,7 @@ function vPerso(r){if(r==='p-live')return vLive();if(r==='p-reglages')return vPR
  return`<div class="pstudio ${tab?'open':''} ${ui.pzone?'zsel':''}" id="pstudio">
  ${figCard()}
  ${tilesHTML(tab)}
- <div class="pright">${ban}${todayHTML()}</div>
+ <div class="pright">${ban}${todayHTML()}${weekPerso()}</div>
  <aside class="pdrawer" id="ptabs" ${tab?'':'hidden'}>${tab?`<div class="pdhead" style="--tc:${PTC[tab]}"><i>${pico(tab)}</i><h2>${esc(tab==='troph'?'Trophées':PT.find(([k])=>k===tab)[1])}</h2><button class="pclose" data-a="ptab" data-v="" aria-label="Fermer la rubrique">✕</button></div><div id="ptab">${(TB[tab]||tabSalle)()}</div>`:''}</aside>
  </div>`}
 
@@ -397,7 +406,7 @@ function vPReglages(){const st=pm(),f=figCfg(),zd=S.pset.zones||{};
  return`<a href="#perso" class="mut" style="text-decoration:none">← Perso</a><h1 style="margin:10px 0 16px">Réglages · Perso</h1><div class="grid pgrid">
  <section class="card"><h2>Ma figurine</h2><form class="form" data-f="ps-fig"><label>Taille (cm)<input id="pfg-h" type="number" min="140" max="215" value="${esc(f.h)}"></label><label>Poids (kg)<input id="pfg-w" type="number" min="40" max="160" value="${esc(f.w)}"></label><label>Musculature<select id="pfg-b">${[1,2,3,4,5].map(n=>`<option value="${n}" ${+f.b===n?'selected':''}>${['','Fine','Légère','Moyenne','Athlétique','Massive'][n]}</option>`).join('')}</select></label>
   <label>Teint<input id="pfg-skin" type="color" value="${esc(f.skinAv||AV_SKIN0)}"></label><div class="row" style="grid-column:1/-1;gap:6px">${AV_SKINS.map(c=>`<button type="button" class="sw" style="background:${c}" data-a="pskin" data-v="${c}" aria-label="Teinte ${c}"></button>`).join('')}</div>
-  <label>Cheveux<select id="pfg-hair">${Object.entries(AV_HAIRS).map(([k,n])=>`<option value="${k}" ${(AV_HAIRS[f.hair]?f.hair:'court')===k?'selected':''}>${n}</option>`).join('')}</select></label><label>Couleur des cheveux<input id="pfg-hc" type="color" value="${esc(f.hc)}"></label><label>Couleur du short<input id="pfg-sh" type="color" value="${esc(f.short||'#2e4a7d')}"></label>
+  <label>Cheveux<select id="pfg-hair">${Object.entries(AV_HAIRS).map(([k,n])=>`<option value="${k}" ${(AV_HAIRS[f.hair]?f.hair:'court')===k?'selected':''}>${n}</option>`).join('')}</select></label><label>Couleur des cheveux<input id="pfg-hc" type="color" value="${esc(f.hc)}"></label><label>Couleur du short<input id="pfg-sh" type="color" value="${esc(f.short==='#2e4a7d'||!f.short?'#b3202b':f.short)}"></label>
   <label class="row" style="gap:8px;grid-column:1/-1"><input type="checkbox" id="pfg-voice" ${st.voice?'checked':''} style="width:22px;min-height:22px">Il parle à voix haute (synthèse vocale)</label><button class="btn">Enregistrer</button></form></section>
  <section class="card"><h2>Mon scan 3D</h2><p style="margin:0 0 8px;font-size:15px">${st.glb?`Fichier : <b>${esc(st.glbName||st.glb)}</b>${FG.scanMeta&&FG.scanMeta.id===st.glb?` · ${FG.scanMeta.mb.toFixed(1)} Mo${FG.tris?` · ${Math.round(FG.tris.after/1000)} k triangles${FG.tris.after<FG.tris.before?` (allégé depuis ${Math.round(FG.tris.before/1000)} k)`:''}`:''}`:''}<br>${zd.glb===st.glb&&zd.at?'Zones calibrées ✓':'Zones pas encore calibrées'}`:'Aucun scan choisi.'}</p>
   <p class="mut" style="font-size:14px;margin:0 0 10px">Scanne-toi avec <b>Scaniverse</b> ou <b>Polycam</b> (gratuits), exporte en <b>.glb</b> sans compression, <b>20 Mo maximum conseillés</b> (refusé au-delà de ${GLB_MAX_MB} Mo), et mets-le dans ton dossier Drive « MoussHub ». Sur iPhone, les textures sont réduites à 2048 px et les modèles de plus de 250 000 triangles sont allégés automatiquement.</p>
@@ -666,4 +675,4 @@ function roundCard(){const cf=rtCfg(),left=RT.on?Math.max(0,RT.end-Date.now()):0
  <small class="mut" style="display:block;margin-top:8px">Les combos sont annoncés au hasard pendant le round (jab, cross, crochet, low kick…). Garde l'écran allumé.</small></section>`}
 
 document.addEventListener('change',e=>{if(e.target.id==='ph-f'){const tl=document.getElementById('ph-tl');if(tl)tl.hidden=e.target.value!=='week'}});
-window.MHP={xpInfo,questsToday,trophies,AV,avDo,RT,rtCmd,liveQuiet,FG,exoList,sessions,liveSess,muscleSets,weekType,persoBusy,routineStreak,habStreak,habRate,exportFiles,suggest,records};
+window.MHP={avPose,IKP,POSES,xpInfo,questsToday,trophies,AV,avDo,RT,rtCmd,liveQuiet,FG,exoList,sessions,liveSess,muscleSets,weekType,persoBusy,routineStreak,habStreak,habRate,exportFiles,suggest,records};

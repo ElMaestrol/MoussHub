@@ -11,6 +11,39 @@ const AV={ready:false,loading:false,err:'',missing:false,root:null,body:null,sho
 /* ---------- squelette : rotations exprimées dans les axes du modèle au repos ---------- */
 function avRig(root){const B={};root.traverse(o=>{if(o.isBone)B[o.name]=o});root.updateMatrixWorld(true);const R={},rq=root.getWorldQuaternion(new THREE.Quaternion()).invert();
  Object.entries(B).forEach(([n,b])=>{const w=new THREE.Quaternion();b.getWorldQuaternion(w);const rw=rq.clone().multiply(w);R[n]={b,l:b.quaternion.clone(),w:rw,wi:rw.clone().invert()}});return R}
+/* ---------- cinématique inverse des bras (épaule → coude → poignet) ----------
+   On place le poignet (cible) et on indique vers où pointe le coude ; les angles en découlent.
+   Le plan de flexion du coude est celui du modèle au repos (pli du coude vers l'avant) : pas de bras « cassé ». */
+function avIKPrep(R,root){Object.defineProperty(R,'__root',{value:root,writable:true,enumerable:false});Object.defineProperty(R,'__ik',{value:{},writable:true,enumerable:false});avApply(R,{},null);root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),pos=n=>{const v=new THREE.Vector3();R[n].b.getWorldPosition(v);return v.applyMatrix4(inv)};
+ ['l','r'].forEach(s=>{const S=pos('upperarm_'+s),E=pos('lowerarm_'+s),W=pos('hand_'+s),dU=E.clone().sub(S),dF=W.clone().sub(E),L1=dU.length(),L2=dF.length();dU.normalize();dF.normalize();
+  const n=dU.clone().cross(dF).normalize();R.__ik[s]={L1,L2,dU,dF,n,B:avBasis(dU,n),BF:avBasis(dF,n)}})}
+const avBasis=(a,n)=>{const c=a.clone().cross(n);return new THREE.Matrix4().makeBasis(a,n,c)};
+let avIKt=null;
+function avIK(R,s,spec,w){if(!R.__ik||w<=.001)return;const K=R.__ik[s],root=R.__root;if(!avIKt)avIKt={m:new THREE.Matrix4(),m2:new THREE.Matrix4(),q:new THREE.Quaternion(),qp:new THREE.Quaternion(),qr:new THREE.Quaternion(),rq:new THREE.Quaternion(),v:new THREE.Vector3(),fk:[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion()]};const T=avIKt;
+ const U=R['upperarm_'+s].b,F=R['lowerarm_'+s].b,H=R['hand_'+s].b;
+ root.updateMatrixWorld(true);T.m.copy(root.matrixWorld).invert();root.getWorldQuaternion(T.rq).invert();
+ const S=new THREE.Vector3().setFromMatrixPosition(U.matrixWorld).applyMatrix4(T.m);
+ let tg=new THREE.Vector3().fromArray(spec.t)
+ const d=tg.sub(S),dist=Math.min(Math.max(d.length(),Math.abs(K.L1-K.L2)+.01),(K.L1+K.L2)*.995),dir=d.normalize();
+ const ca=(K.L1*K.L1+dist*dist-K.L2*K.L2)/(2*K.L1*dist),sa=Math.sqrt(Math.max(0,1-ca*ca));
+ const pl=new THREE.Vector3().fromArray(spec.p||[0,-1,0]);pl.addScaledVector(dir,-pl.dot(dir));if(pl.lengthSq()<1e-6)pl.set(0,-1,0).addScaledVector(dir,-dir.y);pl.normalize();
+ const u=dir.clone().multiplyScalar(ca).addScaledVector(pl,sa),E=S.clone().addScaledVector(u,K.L1),f=S.clone().addScaledVector(dir,dist).sub(E).normalize(),n=pl.clone().cross(dir).normalize();
+ // rotations voulues (espace du modèle) = rotation qui amène l'os du repos sur la nouvelle direction, en gardant le plan du coude
+ const set=(b,r,Bnew,Brest,extra)=>{T.m2.copy(Bnew).multiply(T.m.copy(Brest).transpose());T.q.setFromRotationMatrix(T.m2);if(extra)T.q.premultiply(extra);T.q.multiply(r.w);
+  b.parent.getWorldQuaternion(T.qp);T.qp.premultiply(T.rq).invert();b.quaternion.copy(T.qp.multiply(T.q))};
+ T.fk[0].copy(U.quaternion);T.fk[1].copy(F.quaternion);T.fk[2].copy(H.quaternion);
+ const pr=(spec.pr||0)*D2R*(s==='l'?1:-1);
+ set(U,R['upperarm_'+s],avBasis(u,n),K.B);U.updateMatrixWorld(true);
+ set(F,R['lowerarm_'+s],avBasis(f,n),K.BF,new THREE.Quaternion().setFromAxisAngle(f,pr*.45));F.updateMatrixWorld(true);
+ set(H,R['hand_'+s],avBasis(f,n),K.BF,new THREE.Quaternion().setFromAxisAngle(f,pr));
+ if(spec.wf){const e=new THREE.Euler(spec.wf[0]*D2R,spec.wf[1]*D2R*(s==='l'?1:-1),spec.wf[2]*D2R*(s==='l'?1:-1),'XYZ');H.quaternion.multiply(T.qr.setFromEuler(e))}
+ if(w<.999){U.quaternion.slerpQuaternions(T.fk[0],U.quaternion.clone(),w);F.quaternion.slerpQuaternions(T.fk[1],F.quaternion.clone(),w);H.quaternion.slerpQuaternions(T.fk[2],H.quaternion.clone(),w)}}
+/* mélange de cibles pondérées : [[{l:{t,rel,p,pr,wf},r:{…}},poids],…] ; rel = cible exprimée depuis la position d'un os (la tête) */
+function avIKMix(R,list){const o={},inv=new THREE.Matrix4().copy(R.__root.matrixWorld).invert(),bp={},v=new THREE.Vector3();
+ for(const [ik,w] of list){if(!ik||w<=0)continue;for(const s in ik){const a=ik[s],m=o[s]||(o[s]={t:[0,0,0],p:[0,0,0],pr:0,wf:[0,0,0],w:0});
+  let base=[0,0,0];if(a.rel){base=bp[a.rel]||(bp[a.rel]=v.setFromMatrixPosition(R[a.rel].b.matrixWorld).applyMatrix4(inv).toArray())}
+  for(let i=0;i<3;i++){m.t[i]+=(a.t[i]+base[i])*w;m.p[i]+=(a.p||[0,-1,0])[i]*w;m.wf[i]+=(a.wf||[0,0,0])[i]*w}m.pr+=(a.pr||0)*w;m.w+=w}}
+ for(const s in o){const m=o[s];for(let i=0;i<3;i++){m.t[i]/=m.w;m.p[i]/=m.w;m.wf[i]/=m.w}m.pr/=m.w}return o}
 let avTmp=null;
 function avT(){if(!avTmp)avTmp={e:new THREE.Euler(),q:new THREE.Quaternion(),q2:new THREE.Quaternion(),x:new THREE.Vector3(1,0,0)};return avTmp}
 const FINGERS=['index','middle','ring','pinky'];
@@ -31,7 +64,8 @@ const ARM={repos:[[0,0,-4],[18,-46,-32,-10,24,-4,5]],flex:[[0,0,20],[22,27,4,105
 const A2=k=>pArm2(...ARM[k]);
 // repos : poids du corps sur la jambe gauche, bassin légèrement incliné, épaules relâchées
 const REPOS_BODY={pelvis:[0,0,3],spine_01:[0,0,-2],spine_03:[0,0,-1.5],thigh_l:[2,0,-3],thigh_r:[-4,0,-1],calf_r:[9,0,0],foot_r:[-5,0,0],head:[0,0,1]};
-const GARDE_BODY={spine_02:[7,-5,0],spine_03:[3,-3,0],head:[9,8,0],thigh_l:[-14,0,-2],calf_l:[16,0,0],foot_l:[-2,0,0],thigh_r:[10,0,4],calf_r:[14,0,0],foot_r:[-6,0,0]};
+// garde (orthodoxe) : profil de trois quarts, genoux fléchis, menton rentré, épaules un peu montées
+const GARDE_BODY={pelvis:[0,-14,0],spine_02:[6,8,0],spine_03:[3,4,0],head:[10,12,0],clavicle_l:[0,-4,4],clavicle_r:[0,4,-4],thigh_l:[-16,0,-3],calf_l:[18,0,0],foot_l:[-2,0,0],thigh_r:[12,0,6],calf_r:[16,0,0],foot_r:[-4,0,0]};
 const POSES={
  repos:pAdd(pSym(A2('repos')),REPOS_BODY,1),
  flex:pAdd(pSym(A2('flex')),{spine_03:[-6,0,0],head:[-3,0,0]},1),
@@ -41,15 +75,20 @@ const POSES={
  victoire:pAdd(pSym(A2('victoire')),{spine_03:[-6,0,0],head:[-10,0,0]},1)
 };
 POSES.salut={...POSES.repos,...pMirror(A2('salut')),head:[0,0,-4]};
-POSES.jab={...POSES.garde,...A2('jab'),spine_02:[6,-14,0],head:[9,14,0]};
-POSES.cross={...POSES.garde,...pMirror(A2('jab')),spine_02:[6,14,0],head:[9,0,0]};
+POSES.jab={...POSES.garde,...A2('jab'),spine_02:[6,-6,0],head:[10,22,0],clavicle_l:[0,-10,10]};
+POSES.cross={...POSES.garde,...pMirror(A2('jab')),pelvis:[0,6,0],spine_02:[6,16,0],head:[10,-8,0],clavicle_r:[0,10,-10],foot_r:[-4,0,8]};
+/* bras en cinématique inverse : poignet visé (m, axes du modèle : x gauche, y haut, z avant), coude (p), rotation de l'avant-bras (pr, °) */
+const IK_GL={t:[0.10,-0.215,0.27],rel:'head',p:[0.3,-1,0],pr:0},IK_GR={t:[-0.10,-0.235,0.12],rel:'head',p:[-0.2,-1,-0.1],pr:0};
+const IKP={garde:{l:IK_GL,r:IK_GR},
+ jab:{l:{t:[0.03,-0.17,0.47],rel:'head',p:[0.2,-1,0],pr:90},r:IK_GR},          // bras presque tendu (coude jamais verrouillé), poing tourné paume vers le bas
+ cross:{l:{t:[0.08,-0.22,0.14],rel:'head',p:[0.3,-1,0],pr:0},r:{t:[-0.01,-0.17,0.47],rel:'head',p:[-0.2,-1,0],pr:90}}};
 const STANCES={repos:{c:.3,m:{}},flex:{c:1,m:{sourire:.75,sourcils:.25}},garde:{c:1,m:{sourire:.08,moue:.35}}};
 
 /* ---------- actions ---------- */
 const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const pulse=(t,a,b)=>sm((t-a)/.12)*(1-sm((t-b)/.14));
 const ACTS={
- salut:{dur:2.8,say:()=>pick(['Salut !','Coucou !','Content de te voir.']),f:t=>({w:{salut:1},c:{l:.25,r:0},m:{sourire:1,sourcils:.5*pulse(t,.2,1)},x:{'L:lowerarm_r':[0,0,-22*Math.sin(t*11)],hand_r:[0,0,-12*Math.sin(t*11+.6)]}})},
+ salut:{dur:2.8,f:t=>(AV.salV||SALUTS[0]).f(t)},
  victoire:{dur:2.8,say:()=>pick(['Victoire !','Bien joué.','Yes !']),fx:1,f:t=>({w:{victoire:1},c:{l:.6,r:.6},m:{sourire:1,bouche:.55,sourcils:.6},y:t<1.8?Math.max(0,Math.sin(t*Math.PI*2.2))*.09:0})},
  danse:{dur:7,say:()=>'🕺 Tu m\'as trouvé !',fx:1,f:t=>{const s=Math.sin(t*6.3),c2=Math.cos(t*6.3);return{w:{victoire:.5+.5*s,salut:.25-.25*s,repos:.25-.25*s},c:{l:.5,r:.5},m:{sourire:1,bouche:.3+.3*Math.abs(s)},y:Math.abs(Math.sin(t*6.3))*.05,yaw:Math.sin(t*1.6)*35,x:{pelvis:[0,0,8*s],spine_02:[0,0,-6*s],head:[0,0,6*c2]}}}},
  rire:{dur:2.6,say:()=>pick(['Hé, ça chatouille !','Arrête, je suis chatouilleux !']),f:t=>({w:{rire:1},c:{l:.3,r:.3},m:{sourire:1,bouche:.4+.4*Math.abs(Math.sin(t*18)),cligne:.6},x:{spine_02:[4*Math.sin(t*20),0,0]}})},
@@ -58,6 +97,16 @@ const ACTS={
  respire:{dur:66,f:t=>{const ph=(t%10)/10,b=ph<.5?sm(ph*2):1-sm((ph-.5)*2);return{w:{mains:1},c:{l:.2,r:.2},m:{sourire:.3,cligne:.55},x:{spine_03:[-5*b,0,0],clavicle_l:[0,0,4*b],clavicle_r:[0,0,-4*b],head:[-4*b,0,0]},breath:b}}}
 };
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* un salut différent à chaque appui : coucou, salut martial (on s'incline), poing dans la paume, check des gants */
+const SALUTS=[
+ {say:['Salut !','Coucou !','Content de te voir.'],f:t=>{const s=Math.sin(t*9);return{w:{repos:1},c:{l:.25,r:0},m:{sourire:1,sourcils:.5*pulse(t,.2,1)},
+  ik:{r:{t:[-0.37-0.075*s,1.73-0.02*Math.abs(s),0.06],p:[-1,-0.6,-0.2],pr:0,wf:[0,0,-14*s]}},x:{head:[0,0,-4],spine_03:[0,0,2*s]}}}},
+ {say:['Oss !','Respect.','Salut, champion.'],f:t=>{const b=pulse(t,.35,1.9);return{w:{repos:1},c:{l:.9,r:.9},m:{sourire:.25+.5*(1-b),moue:.2*b,cligne:.3*b},
+  x:{spine_01:[16*b,0,0],spine_02:[8*b,0,0],spine_03:[3*b,0,0],head:[10*b,0,0],neck_01:[4*b,0,0],upperarm_l:[0,0,6*b],upperarm_r:[0,0,-6*b]}}}},
+ {say:['Respect.','Que le meilleur gagne.','Prêt quand tu veux.'],f:t=>{const b=pulse(t,.6,2);return{w:{repos:1},c:{l:0,r:1},m:{sourire:.35,moue:.15},
+  ik:{r:{t:[-0.13,1.36,0.27],p:[-0.8,-1,0],pr:0},l:{t:[0.14,1.37,0.27],p:[0.8,-1,0],pr:-40}},x:{spine_01:[6*b,0,0],spine_02:[8+6*b,0,0],head:[10+8*b,0,0]}}}},
+ {say:['On touche les gants ?','Check !','Allez, au boulot.'],f:t=>{const g=pulse(t,.55,1.55),q=sm((t-.15)/.3)*(1-sm((t-2)/.3));return{w:{garde:q,repos:1-q},c:{l:1,r:1},m:{sourire:.8},
+  ik:{l:{t:[0.05+0.05*(1-g),1.34+0.04*(1-g),0.30+0.17*g],p:[0.4,-1,0],pr:0},r:{t:[-0.05-0.05*(1-g),1.34+0.04*(1-g),0.30+0.17*g],p:[-0.4,-1,0],pr:0}},x:{spine_02:[8*g,0,0]}}}}];
 
 /* ---------- chargement ---------- */
 async function avFetch(id,meta,label){const key='av:'+id;let buf=null;const c=await idbGet('glb',key);if(c&&c.modified===meta.modified&&c.buf)buf=c.buf;
@@ -111,15 +160,32 @@ function avPrep(model){const root=new THREE.Group();root.add(model);const ms=[];
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vTint.rgb*vTint.a*.28;')};
  m.customProgramCacheKey=()=>'mh-avatar';m.needsUpdate=true;
  if(AV.eyes){AV.eyes.material.roughness=.12;AV.eyes.material.envMapIntensity=1}
- if(AV.short){AV.short.material.roughness=.85;AV.short.material.metalness=0}
- AV.R=avRig(model);AV.morph=b.morphTargetDictionary||{};AV.root=root;AV.model=model;
+ if(AV.short)avShortMat(AV.short);
+ AV.R=avRig(model);avIKPrep(AV.R,model);AV.morph=b.morphTargetDictionary||{};AV.root=root;AV.model=model;
  FG.scene.add(root);avPose(0)}
 /* teint, cheveux, short, silhouette (taille, poids, muscles) */
 const lin=h=>{const c=new THREE.Color(h);return new THREE.Vector3(c.r,c.g,c.b)};
+/* short de boxe thaï : satin, ceinture noire haute à liseré doré, ourlet doré (bandes calculées au pixel, en pose de repos) */
+function avShortMat(o){const m=o.material,P=o.geometry.attributes.position;let y0=1e9,y1=-1e9;for(let i=0;i<P.count;i++){const y=P.getY(i);if(y<y0)y0=y;if(y>y1)y1=y}const bb={min:{y:y0},max:{y:y1}},h=y1-y0;
+ m.roughness=.36;m.metalness=0;m.envMapIntensity=.55;
+ // hauteur réelle du short ≈ 0,36 m : ceinture 7 cm, liseré 1 cm, ourlet 1,3 cm
+ const u={uTop:{value:bb.max.y},uBot:{value:bb.min.y},uH:{value:h}};m.userData.su=u;
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vRy;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRy=position.y;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vRy;\nuniform float uTop,uBot,uH;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+ float t=(uTop-vRy)/uH,b=(vRy-uBot)/uH,aa=fwidth(t)*1.2;
+ vec3 gold=vec3(.66,.42,.06),blk=vec3(.035,.033,.035);
+ float wb=1.-smoothstep(.19-aa,.19+aa,t);
+ float gl=smoothstep(.20-aa,.20+aa,t)*(1.-smoothstep(.228-aa,.228+aa,t));
+ float gs=smoothstep(.035-aa,.035+aa,t)*(1.-smoothstep(.05-aa,.05+aa,t))+smoothstep(.145-aa,.145+aa,t)*(1.-smoothstep(.16-aa,.16+aa,t));
+ float hm=1.-smoothstep(.035-aa,.035+aa,b);
+ diffuseColor.rgb=mix(diffuseColor.rgb,blk,wb);diffuseColor.rgb=mix(diffuseColor.rgb,gold,clamp(gl+gs*wb+hm,0.,1.));`)};
+ m.customProgramCacheKey=()=>'mtshort';m.needsUpdate=true}
 function avStyle(){if(!AV.ready)return;const cfg=figCfg(),u=AV.mat.userData.u,base=lin('#c78a60'),hb=lin('#16110f');
  if(cfg.skinAv){const t=lin(cfg.skinAv);u.uSkin.value.set(t.x/base.x,t.y/base.y,t.z/base.z)}else u.uSkin.value.set(1,1,1);
  const hc=lin(cfg.hc||'#1d1612'),cl=v=>Math.min(14,v);u.uHair.value.set(cl(hc.x/hb.x),cl(hc.y/hb.y),cl(hc.z/hb.z));u.uShave.value=cfg.hair==='crane'?1:cfg.hair==='rase'?.55:0;
- if(AV.short)AV.short.material.color.set(cfg.short||'#2e4a7d');
+ if(AV.short)AV.short.material.color.set(cfg.short||'#b3202b');
  const bmi=cfg.w/((cfg.h/100)**2),b=+cfg.b||3,set=(k,v)=>{const i=AV.morph[k];if(i==null)return;[AV.body,AV.short].forEach(o=>{if(o&&o.morphTargetInfluences&&o.morphTargetDictionary&&o.morphTargetDictionary[k]!=null)o.morphTargetInfluences[o.morphTargetDictionary[k]]=v})};
  set('lourd',Math.max(0,Math.min(1,(bmi-24.5)/7)));set('fin',Math.max(0,Math.min(1,(22.5-bmi)/4.5)));set('muscle',Math.max(0,Math.min(1,(b-3)/2)));set('sec',Math.max(0,Math.min(1,(3-b)/2)));
  const s=(+cfg.h||178)/181;AV.model.scale.setScalar(s);figReq()}
@@ -143,11 +209,14 @@ function avPose(now){const R=AV.R;if(!R)return;const t=now/1000,dt=Math.min(.1,(
  if(now>AV.blinkAt){AV.blinkT=now;AV.blinkAt=now+2200+Math.random()*3800}const bt=(now-AV.blinkT)/1000;M.cligne=bt<.16?Math.sin(bt/.16*Math.PI):0;
  // parole (bulle)
  if(now<AV.talkUntil)M.bouche=.25+.25*Math.sin(t*22)*Math.sin(t*7.3);
- let br2=null;
+ let br2=null,actIK=null,Wik=null;
  if(AV.act){const a=AV.act,lt=(now-a.t0)/1000;if(lt>=a.dur){AV.act=null;if(a.done)a.done()}else{const k=Math.min(sm(lt/.35),sm((a.dur-lt)/.4)),r=a.f(lt);
-   for(const p in W)W[p]*=1-k;for(const p in r.w){W[p]=(W[p]||0)+r.w[p]*k}C={l:C.l+((r.c||{}).l??C.l)*k-C.l*k,r:C.r+((r.c||{}).r??C.r)*k-C.r*k};
-   for(const mk in r.m||{})M[mk]=M[mk]*(1-k)+r.m[mk]*k;pAdd(X,r.x,k);y=(r.y||0)*k;yaw=(r.yaw||0)*k;if(r.breath!=null)br2=r.breath}}
+   for(const p in W)W[p]*=1-k;Wik={...W};for(const p in r.w){W[p]=(W[p]||0)+r.w[p]*k}C={l:C.l+((r.c||{}).l??C.l)*k-C.l*k,r:C.r+((r.c||{}).r??C.r)*k-C.r*k};
+   for(const mk in r.m||{})M[mk]=M[mk]*(1-k)+r.m[mk]*k;pAdd(X,r.x,k);y=(r.y||0)*k;yaw=(r.yaw||0)*k;if(r.breath!=null)br2=r.breath;if(r.ik)actIK=[r.ik,k]}}
  const P={};for(const p in W)pAdd(P,POSES[p],W[p]);pAdd(P,X,1);avApply(R,P,C);
+ // bras en cinématique inverse (garde, coups, saluts) : mélangés par cibles, donc trajectoires droites
+ if(R.__ik){let tw=0;const L=[];for(const p in W)tw+=W[p];const WI=Wik||W;for(const p in WI)if(IKP[p])L.push([IKP[p],WI[p]]);if(actIK)L.push(actIK);
+  if(L.length){R.__root.updateMatrixWorld(true);const mx=avIKMix(R,L);for(const s in mx)avIK(R,s,mx[s],Math.min(1,mx[s].w/Math.max(tw,1e-3)))}}
  for(const mk in M)avMorph(mk,Math.max(0,Math.min(1,M[mk]||0)));
  AV.model.position.y=y;AV.root.position.y=0;AV.model.rotation.y=yaw*D2R;AV.breath=br2}
 function avLoop(){if(AV.raf)return;let last=0;const step=now=>{AV.raf=0;if(!AV.ready)return;
@@ -162,7 +231,8 @@ function avStance(k,quiet){if(!AV.ready||!STANCES[k])return false;avWake();if(AV
  document.querySelectorAll('.figact [data-a="pact"]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));return true}
 function avDo(k,opt={}){if(STANCES[k])return avStance(k,opt.quiet);if(!AV.ready)return false;const a=ACTS[k];if(!a)return false;avWake();
  if(AV.act&&AV.act.k==='respire'&&k!=='respire')avBreathEnd();
- AV.act={k,t0:performance.now(),dur:opt.dur||a.dur,f:a.f,done:opt.done};if(a.say&&!opt.quiet)avSay(a.say());if(a.fx)confetti(document.getElementById('fig-host'),70);return true}
+ let say=a.say;if(k==='salut'){AV.salN=((AV.salN??-1)+1)%SALUTS.length;AV.salV=SALUTS[AV.salN];say=()=>pick(AV.salV.say)}
+ AV.act={k,t0:performance.now(),dur:opt.dur||a.dur,f:a.f,done:opt.done};if(say&&!opt.quiet)avSay(say());if(a.fx)confetti(document.getElementById('fig-host'),70);return true}
 function avSay(t,ms){const el=document.getElementById('fig-bub');if(!el)return;el.textContent=t;el.hidden=false;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
  AV.talkUntil=performance.now()+Math.min(1600,400+t.length*45);clearTimeout(AV.bubT);AV.bubT=setTimeout(()=>{el.hidden=true},ms||Math.max(2600,t.length*80));
  if(pm().voice&&'speechSynthesis'in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,''));u.lang='fr-FR';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}}

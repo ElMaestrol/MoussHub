@@ -47,7 +47,7 @@ const ZN={head:'Tête · habitudes et mental',face:'Visage · skincare',mouth:'B
 const zoneName=z=>MU[z]||ZN[z]||SZ_NAMES[z]||z;
 const SKINS=['#f3d3bd','#e8b896','#c68a62','#a0663f','#7a4a2c','#4e2f1d'];
 const HAIRS={court:'Court',rase:'Rasé',boucle:'Bouclé',afro:'Afro',long:'Long',aucun:'Sans'};
-function figCfg(){return{h:178,w:78,b:3,skin:'#a0663f',skinAv:'',hair:'court',hc:'#1d1612',short:'#2e4a7d',...(S.pset.fig||{})}}
+function figCfg(){const c={h:178,w:78,b:3,skin:'#a0663f',skinAv:'',hair:'court',hc:'#1d1612',short:'#b3202b',...(S.pset.fig||{})};if(c.short==='#2e4a7d')c.short='#b3202b';return c}
 function silParts(cfg){const g=Math.max(.85,Math.min(1.4,.86+(cfg.w/((cfg.h/100)**2)-22)*.03)),b=+cfg.b||3,mb=.9+.05*b,sw=(b-3)*.01;
  const out=[];SIL.forEach(p=>{let[z,x,y,zz,rx,ry,rz,rot,k,mir]=p;const torso=y>.85&&y<1.47&&Math.abs(x)<.17;
   if(torso||(k==='s'&&Math.abs(x)<.2&&y>.6)){rx*=g;rz*=g}else if(y<1.47&&k!=='z'){rx*=Math.sqrt(g);rz*=Math.sqrt(g)}
@@ -81,7 +81,7 @@ function figInit(){if(FG.r)return true;if(!window.THREE||!THREE.OrbitControls)re
   const g=document.createElement('canvas');g.width=g.height=128;const gx=g.getContext('2d'),gr=gx.createRadialGradient(64,64,2,64,64,62);gr.addColorStop(0,'#fff');gr.addColorStop(.35,'#aaa');gr.addColorStop(1,'#000');gx.fillStyle=gr;gx.fillRect(0,0,128,128);
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.8),new THREE.MeshBasicMaterial({color:'#2a211b',alphaMap:new THREE.CanvasTexture(g),transparent:true,opacity:.42,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;pod.add(sh);sc.add(pod);FG.pod=pod;
   const cam=new THREE.PerspectiveCamera(30,1,.05,50);cam.position.set(0,1.0,4.6);
-  const ctl=new THREE.OrbitControls(cam,c);ctl.target.set(0,.8,0);ctl.enablePan=false;ctl.enableDamping=false;ctl.rotateSpeed=.85;ctl.zoomSpeed=.9;ctl.minDistance=.7;ctl.maxDistance=7;ctl.minPolarAngle=.25;ctl.maxPolarAngle=Math.PI/2+.12;ctl.update();
+  const ctl=new THREE.OrbitControls(cam,c);ctl.target.set(0,.8,0);ctl.enablePan=false;ctl.enableDamping=false;ctl.rotateSpeed=.85;ctl.zoomSpeed=.9;ctl.minDistance=.95;ctl.maxDistance=7;ctl.minPolarAngle=.25;ctl.maxPolarAngle=Math.PI/2+.12;ctl.update();
   ctl.addEventListener('change',()=>{figReq();if(typeof avWake==='function')avWake()});
   c.addEventListener('pointerdown',figDown);c.addEventListener('pointerup',figUp);c.addEventListener('pointercancel',()=>clearTimeout(FG.lp));c.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-FG.downX,e.clientY-FG.downY)>8)clearTimeout(FG.lp)});
   c.addEventListener('webglcontextlost',e=>{e.preventDefault();clearTimeout(FG.lostT);FG.lostT=setTimeout(()=>{FG.lost=true;FG.err='Le rendu 3D a été interrompu par le navigateur (mémoire).';render()},4000)});c.addEventListener('webglcontextrestored',()=>{clearTimeout(FG.lostT);figReq()});

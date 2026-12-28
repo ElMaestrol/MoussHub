@@ -266,7 +266,7 @@ main[data-sec=perso]::before{display:none}
  .pstage .figzoom{bottom:auto;top:76px}
  .pstage .figact{left:12px;right:12px;transform:none;justify-content:space-between;overflow-x:auto}
  .pstage .figact button{padding:8px 10px;font-size:12.5px}
- .pstage .figbub{bottom:62px}
+ .pstage .figbub{max-width:min(84%,340px)}
 }
 @media(max-width:979px){
  .phead{top:12px;left:14px;right:12px}
@@ -284,7 +284,8 @@ main[data-sec=perso]::before{display:none}
  .pstage:not(.d2) .figcv{height:var(--sth);bottom:auto}
  .pstage:not(.d2)::after{top:calc(var(--sth)*.66);height:calc(var(--sth)*.34);bottom:auto}
  .pstage:not(.d2) .figact{top:calc(var(--sth) - 56px);bottom:auto}
- .pstage:not(.d2) .figbub,.pstage:not(.d2) .figmsg{top:calc(var(--sth) - 102px);bottom:auto}
+ .pstage:not(.d2) .figmsg{top:calc(var(--sth) - 102px);bottom:auto}
+ .pstage:not(.d2) .figbub{top:78px;bottom:auto}
  .pstage:not(.d2) .pzbox:not(.on){top:calc(var(--sth) - 92px);bottom:auto}
  .pstage:not(.d2) .pnote{top:calc(var(--sth) - 150px);bottom:auto}
  .pstage:not(.d2) .figbreath{top:calc(var(--sth)/2)}
@@ -297,3 +298,13 @@ main[data-sec=perso]::before{display:none}
  .pstage.d2 .pzbox.on{width:calc(100% - 20px);max-height:none;box-shadow:0 2px 10px rgba(0,0,0,.06)}
  .pstage.d2 .pnote,.pstage.d2 .heatleg{position:relative;inset:auto;margin:8px 10px 0}
 }
+/* le studio est clair (sauf la nuit) : textes foncés, même si l'appli est en mode sombre */
+.pstage{color:#25222b}.pstage .phead small{color:#5b5560;opacity:1}
+.pstage[data-sky=nuit] .phead small{color:#c9cbd6}
+
+/* v18 : carte « Cette semaine » */
+.pweek{margin-top:12px}.pweek h3{margin:0}
+.wkr{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center;font-size:13.5px;margin-top:10px}
+.wkb{height:7px;border-radius:7px;background:rgba(120,110,130,.16);overflow:hidden}.wkb i{display:block;height:100%;border-radius:7px}
+.wkr b{font-size:13px;white-space:nowrap}
+.wkf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(120,110,130,.18);font-size:13px}
