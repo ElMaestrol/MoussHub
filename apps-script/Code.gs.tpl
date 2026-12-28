@@ -25,7 +25,9 @@ function doGet() {
 const STORES = {
   main:  { name: 'MoussHub – données (v2).json', prop: 'mainFileId',  cols: ['subjects', 'prog', 'fiches', 'tasks', 'days', 'grades', 'apps', 'meta'] },
   notes: { name: 'MoussHub – notes.json',        prop: 'notesFileId', cols: ['notes'] },
-  cards: { name: 'MoussHub – flashcards.json',   prop: 'cardsFileId', cols: ['cards'] }
+  cards: { name: 'MoussHub – flashcards.json',   prop: 'cardsFileId', cols: ['cards'] },
+  // Développement perso : créé à la première utilisation, dans le même dossier que les données
+  perso: { name: 'MoussHub – perso.json',        prop: 'persoFileId', cols: ['pset', 'pexo', 'pprog', 'pws', 'pbody', 'pfight', 'pcomp', 'pcardio', 'pprod', 'prout', 'pdict', 'pdlog', 'pwish', 'phab', 'phlog', 'pplan'] }
 };
 const storeOf_ = col => Object.keys(STORES).find(k => STORES[k].cols.indexOf(col) >= 0);
 const pick_ = (data, cols) => { const o = {}; cols.forEach(c => { o[c] = (data && data[c]) || {}; }); return o; };
@@ -56,16 +58,44 @@ function ensureSplit_() {
   }
 }
 
-function storeFile_(k) {
+/* Dossier des données : celui du fichier principal (jamais la racine si tu l'as rangé ailleurs). */
+function dataFolder_() {
+  const id = PropertiesService.getUserProperties().getProperty('mainFileId');
+  if (id) {
+    try { const it = DriveApp.getFileById(id).getParents(); if (it.hasNext()) return it.next(); } catch (e) { /* introuvable */ }
+  }
+  return DriveApp.getRootFolder();
+}
+
+function createStore_(k) {
+  const st = STORES[k];
+  const f = dataFolder_().createFile(st.name, JSON.stringify(pick_(SEED, st.cols)), 'application/json');
+  PropertiesService.getUserProperties().setProperty(st.prop, f.getId());
+  return f;
+}
+
+/* Crée, sous verrou, les fichiers qui n'existent pas encore (ex. perso.json la première fois). */
+function ensureStores_() {
   ensureSplit_();
+  const props = PropertiesService.getUserProperties();
+  const missing = Object.keys(STORES).filter(k => !props.getProperty(STORES[k].prop));
+  if (!missing.length) return;
+  const lock = LockService.getUserLock();
+  lock.waitLock(20000);
+  try {
+    missing.forEach(k => { if (!props.getProperty(STORES[k].prop)) createStore_(k); });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function storeFile_(k) {
   const props = PropertiesService.getUserProperties(), st = STORES[k];
   const id = props.getProperty(st.prop);
   if (id) {
     try { return DriveApp.getFileById(id); } catch (e) { /* fichier supprimé : on le recrée */ }
   }
-  const f = DriveApp.createFile(st.name, JSON.stringify(pick_(SEED, st.cols)), 'application/json');
-  props.setProperty(st.prop, f.getId());
-  return f;
+  return createStore_(k);
 }
 
 function readStore_(k) {
@@ -75,6 +105,7 @@ function readStore_(k) {
 }
 
 function getAll() {
+  ensureStores_();
   const all = {};
   Object.keys(STORES).forEach(k => Object.assign(all, readStore_(k)));
   return JSON.stringify(all);
@@ -84,7 +115,7 @@ function getAll() {
 function setDocs(batchJson) {
   const batch = JSON.parse(batchJson);
   batch.forEach(x => { if (!storeOf_(x[0])) throw new Error('collection inconnue'); });
-  ensureSplit_(); // avant de prendre le verrou (ensureSplit_ le prend lui-même la première fois)
+  ensureStores_(); // avant de prendre le verrou (il le prend lui-même s'il doit créer un fichier)
   const lock = LockService.getUserLock();
   lock.waitLock(20000);
   try {
@@ -186,6 +217,89 @@ function calCreate(inputJson) {
     inp.overrideReminders.forEach(r => ev.addPopupReminder(r.minutes));
   }
   return JSON.stringify({ id: ev.getId() });
+}
+
+/* ---------- Google Agenda : rappels récurrents (habitudes) ---------- */
+
+// inp : { summary, time: 'HH:MM', minutes, days: [0..6] (vide = tous les jours), description }
+function calSeries(inputJson) {
+  const inp = JSON.parse(inputJson);
+  const t = String(inp.time || '20:00').split(':').map(Number);
+  const start = new Date(); start.setHours(t[0] || 0, t[1] || 0, 0, 0);
+  if (start < new Date()) start.setDate(start.getDate() + 1);
+  const end = new Date(start.getTime() + (Math.max(5, +inp.minutes || 10)) * 60000);
+  const W = [CalendarApp.Weekday.SUNDAY, CalendarApp.Weekday.MONDAY, CalendarApp.Weekday.TUESDAY, CalendarApp.Weekday.WEDNESDAY, CalendarApp.Weekday.THURSDAY, CalendarApp.Weekday.FRIDAY, CalendarApp.Weekday.SATURDAY];
+  const days = (inp.days || []).filter(d => d >= 0 && d <= 6);
+  const rec = days.length && days.length < 7
+    ? CalendarApp.newRecurrence().addWeeklyRule().onlyOnWeekdays(days.map(d => W[d]))
+    : CalendarApp.newRecurrence().addDailyRule();
+  const series = CalendarApp.getDefaultCalendar().createEventSeries(inp.summary, start, end, rec, { description: inp.description || 'Rappel ajouté depuis MoussHub' });
+  series.removeAllReminders();
+  series.addPopupReminder(0);
+  return JSON.stringify({ id: series.getId() });
+}
+
+function calSeriesDelete(id) {
+  try {
+    const s = CalendarApp.getDefaultCalendar().getEventSeriesById(id);
+    if (s) s.deleteEventSeries();
+  } catch (e) { /* déjà supprimée */ }
+  return JSON.stringify({ ok: true });
+}
+
+/* ---------- Développement perso : scan 3D (.glb) ---------- */
+
+function glbList() {
+  const out = [];
+  const it = DriveApp.searchFiles("title contains '.glb' and trashed = false");
+  while (it.hasNext() && out.length < 60) {
+    const f = it.next();
+    if (!/\.glb$/i.test(f.getName())) continue;
+    let folder = '';
+    try { const p = f.getParents(); if (p.hasNext()) folder = p.next().getName(); } catch (e) { /* sans dossier */ }
+    out.push({ id: f.getId(), name: f.getName(), size: f.getSize(), modified: f.getLastUpdated().toISOString(), folder: folder });
+  }
+  out.sort((a, b) => (b.folder === 'MoussHub') - (a.folder === 'MoussHub') || b.modified.localeCompare(a.modified));
+  return JSON.stringify({ files: out });
+}
+
+function glbMeta(id) {
+  const f = DriveApp.getFileById(id);
+  return JSON.stringify({ id: id, name: f.getName(), size: f.getSize(), modified: f.getLastUpdated().toISOString() });
+}
+
+/* Un morceau du fichier, en base64 (les échanges avec la page passent mieux en petits morceaux). */
+function glbChunk(id, start, len) {
+  start = Math.max(0, +start || 0); len = Math.min(4 * 1024 * 1024, Math.max(1, +len || 0));
+  try {
+    const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media', {
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), Range: 'bytes=' + start + '-' + (start + len - 1) },
+      muteHttpExceptions: true
+    });
+    const code = r.getResponseCode();
+    if (code === 206 || (code === 200 && start === 0)) {
+      let bytes = r.getContent();
+      if (code === 200 && bytes.length > len) bytes = bytes.slice(0, len);
+      return JSON.stringify({ b64: Utilities.base64Encode(bytes), n: bytes.length });
+    }
+  } catch (e) { /* repli ci-dessous */ }
+  const all = DriveApp.getFileById(id).getBlob().getBytes();
+  const part = all.slice(start, start + len);
+  return JSON.stringify({ b64: Utilities.base64Encode(part), n: part.length });
+}
+
+/* ---------- Développement perso : export CSV ---------- */
+
+// files : { 'salle-seances.csv': 'texte', … } → un dossier daté dans « Exports perso », à côté des données
+function exportCsv(filesJson) {
+  const files = JSON.parse(filesJson);
+  const base = dataFolder_();
+  const it = base.getFoldersByName('Exports perso');
+  const root = it.hasNext() ? it.next() : base.createFolder('Exports perso');
+  const name = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH\'h\'mm');
+  const dir = root.createFolder('Export ' + name);
+  Object.keys(files).forEach(n => dir.createFile(n.replace(/[\/\\]/g, '-'), '\ufeff' + files[n], 'text/csv'));
+  return JSON.stringify({ url: dir.getUrl(), name: dir.getName(), n: Object.keys(files).length });
 }
 
 /* ---------- Drive (lecture seule) ---------- */

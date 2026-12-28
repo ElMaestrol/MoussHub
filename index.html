@@ -277,6 +277,7 @@ nav .mo{display:none}
  .hero{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:no-preference){.bar i,.btn,.chip{transition:all .2s}}
+/*@@PERSOCSS@@*/
 </style>
 </head>
 <body>
@@ -290,6 +291,7 @@ nav .mo{display:none}
  <a href="#notes" data-r="notes" class="mx"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Notes</a>
  <a href="#cartes" data-r="cartes" class="mx"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="15" height="13" rx="2"/><path d="M7 4h13a2 2 0 0 1 2 2v10"/></svg>Flashcards</a>
  <a href="#chrono" data-r="chrono" class="mx"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Chrono</a>
+ <a href="#perso" data-r="perso" class="mx"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.2"/><path d="M5 9h14M12 9v6M12 15l-4 6M12 15l4 6"/></svg>Perso</a>
  <a href="#moyennes" data-r="moyennes" class="mx"><svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M2 20h20"/></svg>Moyennes</a>
  <a href="#carriere" data-r="carriere" class="mx"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Carrière</a>
  <a href="#mails" data-r="mails" class="mx"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mails</a>
@@ -321,7 +323,7 @@ const BO=['maths','info','culture'];
 const KINDS={devoir:'Devoir',projet:'Projet',revision:'Révision',admin:'Admin',stage:'Stage',perso:'Perso'};
 const CT=[['ete','Été 2027'],['mobilite','Mobilité ING2'],['stage','Stage ING2 S2'],['apres','Après']];
 const STAT=['Idée','À préparer','Envoyée','Entretien','Acceptée','Refusée'];
-const COLS=['subjects','prog','fiches','tasks','days','grades','apps','meta','notes','cards'];
+const COLS=['subjects','prog','fiches','tasks','days','grades','apps','meta','notes','cards','pset','pexo','pprog','pws','pbody','pfight','pcomp','pcardio','pprod','prout','pdict','pdlog','pwish','phab','phlog','pplan'];
 const S={};COLS.forEach(c=>S[c]={});
 const ui={tf:'all',nf:'all',cf:'all',deck:'',showDone:false,editCh:false,editSub:false,ct:'ete',mf:'inbox',chronoSub:''};
 let db=null,mcp=null,synced=false,syncMsg='Connexion…';
@@ -342,11 +344,11 @@ const exams=()=>subs().filter(s=>s.exam).map(s=>({s,d:parseD(s.exam)})).sort((a,
 const dayMin=k=>Object.values((S.days[k]||{}).m||{}).reduce((a,b)=>a+b,0);
 function weekDays(){const t=new Date(),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));return[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return d})}
 const tasks=()=>Object.entries(S.tasks).map(([id,v])=>({id,...v}));
-const subName=id=>S.subjects[id]?.short||S.subjects[id]?.name||'';
+const subName=id=>id==='sport'?'Sport':S.subjects[id]?.short||S.subjects[id]?.name||'';
 function dueLabel(due){if(!due)return'';const n=dayDiff(parseD(due));if(n<0)return`<span class="late">en retard (${-n} j)</span>`;if(n===0)return'<span class="late">aujourd\'hui</span>';if(n===1)return'demain';return fmtD(parseD(due))+` · J-${n}`}
 
 /* ---------- views ---------- */
-const HW=[['jour','Révisions du jour'],['taches','À faire cette semaine'],['examens','Prochains examens'],['temps',"Temps d'étude"],['avancement','Où j\'en suis dans mes cours'],['news','Nouveautés'],['agenda','Agenda']];
+const HW=[['jour','Révisions du jour'],['taches','À faire cette semaine'],['examens','Prochains examens'],['temps',"Temps d'étude"],['avancement','Où j\'en suis dans mes cours'],['news','Nouveautés'],['agenda','Agenda'],['perso','Aujourd\'hui perso']];
 function homeCfg(){const h=(S.meta.settings||{}).home||{},o=(h.order||[]).filter(k=>HW.some(([x])=>x===k));HW.forEach(([k])=>{if(!o.includes(k))o.push(k)});return{order:o,hide:h.hide||['avancement']}}
 const wh=(c,t,extra)=>`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 class="wh" style="margin:0"><i style="background:${c}"></i>${t}</h2>${extra||''}</div>`;
 function vHome(){
@@ -371,6 +373,7 @@ function vHome(){
    ${sl.filter(s=>!isCC(s)).map(s=>{const v=manualPct(s.id);return`<a href="#m-${esc(s.id)}" class="hb" style="text-decoration:none"><span>${esc(s.short||s.name)}</span><span class="bar"><i style="width:${v??0}%;background:${col(s)}"></i></span><b>${v==null?'–':v+' %'}</b></a>`}).join('')}</section>`;
  W.news=`<section class="card wc" style="grid-column:1/-1;--c:var(--ma)">${wh('var(--ma)','Nouveautés','<a href="#mails" class="btn g s" style="text-decoration:none">Tous les mails</a>')}<small>Non lus : école, Moodle, Teams, LinkedIn.</small><div id="news">${newsHTML()}</div></section>`;
  W.agenda=`<section class="card wc" style="grid-column:1/-1;--c:var(--ok)" id="agenda">${wh('var(--ok)','Agenda',safeUrl((S.meta.settings||{}).ent)?`<a class="btn g s" href="${esc(safeUrl(S.meta.settings.ent)+'&dt='+dkey(new Date()))}" target="_blank" rel="noopener" style="text-decoration:none">Emploi du temps ENT</a>`:'')}<div id="ag">${agendaHTML()}</div></section>`;
+ if(typeof persoHomeCard==='function')W.perso=persoHomeCard();
  const cfg=homeCfg(),shown=cfg.order.filter(k=>!cfg.hide.includes(k)&&W[k]);
  return `<div class="mbrand">Mouss<i>Hub</i></div><div class="top"><div><h1>${hi} <span style="color:var(--ma)">Mouss</span></h1><small>${esc(fmtD(new Date(),{weekday:'long',day:'numeric',month:'long'}))}</small></div><div class="row"><span class="sync">${esc(syncMsg)}</span><button class="kebab" data-a="homecfg" aria-label="Personnaliser l'accueil"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div></div>
  <div class="grid">${shown.map(k=>W[k]).join('')||'<div class="empty" style="grid-column:1/-1">Tous les widgets sont masqués. Touche ⋮ pour en afficher.</div>'}</div>`}
@@ -675,7 +678,7 @@ function editCard(id){const c=S.cards[id];if(!c)return;const ov=document.getElem
  <div class="row" style="margin-top:12px"><button class="btn" data-a="csave" data-id="${esc(id)}">Enregistrer</button><button class="btn g" data-a="close">Annuler</button></div></div></div>`}
 
 /* ---------- menu Plus (mobile) ---------- */
-const MORE=[['notes','Notes'],['cartes','Flashcards'],['chrono','Chrono'],['moyennes','Moyennes'],['carriere','Carrière'],['mails','Mails']];
+const MORE=[['notes','Notes'],['cartes','Flashcards'],['chrono','Chrono'],['perso','Perso'],['moyennes','Moyennes'],['carriere','Carrière'],['mails','Mails']];
 function openMore(){const ic=r=>document.querySelector(`#nav a[data-r="${r}"] svg`)?.outerHTML||'';const li=safeUrl((S.meta.settings||{}).linkedin);
  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close" style="align-items:end"><div class="md-box" style="max-width:520px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Plus</h2><button class="btn x" data-a="close" aria-label="Fermer">✕</button></div>
  <div class="more">${MORE.map(([r,n])=>`<a href="#${r}" data-a="go">${ic(r)}${n}</a>`).join('')}${li?`<a href="${esc(li)}" target="_blank" rel="noopener">${LI_SVG}LinkedIn</a>`:''}</div></div></div>`}
@@ -711,7 +714,8 @@ const slotsDoc=()=>S.meta.slots||{};
 const slotList=()=>(slotsDoc().list||[]);
 function busyOn(k){const b=[];agendaAll.forEach(x=>{if(x.all||dkey(x.d)!==k)return;const s=x.d.getHours()*60+x.d.getMinutes();const e=x.e&&dkey(x.e)===k?x.e.getHours()*60+x.e.getMinutes():s+90;b.push([s,Math.max(e,s+15)])});
  exams().forEach(x=>{if(dkey(x.d)===k){const s=x.d.getHours()*60+x.d.getMinutes();b.push([s-30,s+150])}});
- slotList().forEach(x=>{if(x.k===k)b.push([toMin(x.s),toMin(x.e)])});return b}
+ slotList().forEach(x=>{if(x.k===k)b.push([toMin(x.s),toMin(x.e)])});
+ if(typeof persoBusy==='function')persoBusy(k).forEach(x=>b.push([x.s,x.e]));return b}
 function freeBlocks(d){const k=dkey(d),st=S.meta.settings||{};if((st.off||[]).includes(k))return[];const dur=+(st.slotMin||90),busy=busyOn(k),no=new Set(slotsDoc().no||[]),out=[];
  const now=new Date(),nowM=k===dkey(now)?now.getHours()*60+now.getMinutes()+10:-1;
  plages(d.getDay()).forEach(([a,b])=>{let t=Math.max(a,nowM>a?Math.ceil(nowM/15)*15:a);while(t+dur<=b){const hit=busy.find(([s,e])=>s<t+dur&&e>t);if(hit){t=Math.ceil(hit[1]/15)*15;continue}if(!no.has(k+'|'+fromMin(t)))out.push([t,t+dur]);t+=dur}});return out}
@@ -757,6 +761,7 @@ function dayEv(d,P){const k=dkey(d);const pd=P.days.find(x=>x.k===k);const L=[];
  agendaAll.forEach(x=>{if(dkey(x.d)!==k||/EXAMEN/i.test(x.t))return;if(x.all){L.push({all:1,t:x.t,cls:'ag'});return}const s=x.d.getHours()*60+x.d.getMinutes(),e=x.e&&dkey(x.e)===k?x.e.getHours()*60+x.e.getMinutes():s+90;L.push({s,e:Math.max(e,s+30),t:x.t,sub:x.loc,cls:'ag'})});
  exams().forEach(x=>{if(dkey(x.d)===k){const s=x.d.getHours()*60+x.d.getMinutes();L.push({s,e:s+120,t:'Examen '+(x.s.short||x.s.name),sub:x.s.room||'',cls:'exm',st:sv(x.s),a:`href="#me-${esc(x.s.id)}"`})}});
  slotList().forEach(x=>{if(x.k!==k)return;const s=S.subjects[x.sid];L.push({s:toMin(x.s),e:toMin(x.e),t:(s?.short||s?.name||'Révision')+(x.done?' ✓':''),sub:x.lab,cls:'my'+(x.done?' dn':''),st:sv(s),a:`data-a="slot" data-id="${x.id}"`})});
+ if(typeof persoBusy==='function')persoBusy(k).forEach(x=>L.push({s:x.s,e:x.e,t:x.t,sub:x.sub,cls:'sp'+(x.done?' dn':''),a:`data-a="psev" data-k="${k}" data-id="${esc(x.id)}"`}));
  if(!ui.noProp&&pd)pd.items.forEach(it=>{const s=S.subjects[it.sid];L.push({s:toMin(it.s),e:toMin(it.e),t:'+ '+(s?.short||s?.name||''),sub:it.lab,cls:'prop',st:sv(s),a:`data-a="prop" data-id="${it.k0}|${it.s}"`})});
  return L}
 const H0=7,H1=24,PX=46;
@@ -813,14 +818,15 @@ function restoreFields(k){if(!k.out.length&&!k.focus)return;const m=new Map(k.ou
  byForm.forEach(L=>L.forEach((el,i)=>{const x=m.get(fieldKey(el,i));if(!x)return;if('c'in x)el.checked=x.c;else if('m'in x)[...el.options].forEach((o,j)=>o.selected=!!x.m[j]);else el.value=x.v}));
  if(k.focus&&!userEv){const el=document.getElementById(k.focus);if(el&&el!==document.activeElement)try{el.focus({preventScroll:true})}catch(e){}}}
 function render(force){if(!force&&!userEv&&(busy()||formDirty())){pending=true;return}pending=false;const r=route();const keep=saveFields();
- document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',r===a.dataset.r||(/^(m|mc|me|md|c)-/.test(r)&&a.dataset.r==='cours')||(a.dataset.r==='plus'&&(MORE.some(([k])=>k===r)||r.startsWith('n-')))||(a.dataset.r==='notes'&&r.startsWith('n-'))));
- main.innerHTML=r.startsWith('n-')?vNote(r.slice(2)):r==='notes'?vNotes():r==='cartes'?vCartes():r==='moyennes'?vMoyennes():r==='planning'?vPlanning():r==='cours'?vCours():r.startsWith('m-')?vMatiere(r.slice(2)):r.startsWith('mc-')?vChapList(r.slice(3)):r.startsWith('me-')?vExam(r.slice(3)):r.startsWith('md-')?vDocs(r.slice(3)):r.startsWith('c-')?vChap(...r.slice(2).split('--')):r==='taches'?vTaches():r==='chrono'?vChrono():r==='carriere'?vCarriere():r==='mails'?vMails():vHome();
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',r===a.dataset.r||(/^(m|mc|me|md|c)-/.test(r)&&a.dataset.r==='cours')||(a.dataset.r==='plus'&&(MORE.some(([k])=>k===r)||r.startsWith('n-')||r.startsWith('p-')))||(a.dataset.r==='perso'&&r.startsWith('p-'))||(a.dataset.r==='notes'&&r.startsWith('n-'))));
+ main.innerHTML=(r==='perso'||r.startsWith('p-'))?(typeof vPerso==='function'?vPerso(r):'<p class="mut">Section indisponible dans cette version.</p>'):r.startsWith('n-')?vNote(r.slice(2)):r==='notes'?vNotes():r==='cartes'?vCartes():r==='moyennes'?vMoyennes():r==='planning'?vPlanning():r==='cours'?vCours():r.startsWith('m-')?vMatiere(r.slice(2)):r.startsWith('mc-')?vChapList(r.slice(3)):r.startsWith('me-')?vExam(r.slice(3)):r.startsWith('md-')?vDocs(r.slice(3)):r.startsWith('c-')?vChap(...r.slice(2).split('--')):r==='taches'?vTaches():r==='chrono'?vChrono():r==='carriere'?vCarriere():r==='mails'?vMails():vHome();
  if(r==='mails')watchMails();
  if(r.startsWith('n-'))setupNote(r.slice(2));
  if(r==='accueil')watchNews();
  if(r==='planning'){const c=main.querySelector('.cal'),t=c&&c.querySelector('.ccol.today');if(t)c.scrollLeft=Math.max(0,t.offsetLeft-60);if(!ui.calScrolled){ui.calScrolled=1;const cb=main.querySelector('.cbody');if(cb)scrollTo(0,cb.getBoundingClientRect().top+scrollY+((ui.pv==='jour'?8:15)-H0)*PX-120)}}
  if(/^(m|mc|me|md|c)-/.test(r))watchDocs(rsid(r));
  const ann=document.getElementById('ann');if(ann){const s=S.subjects[rsid(r)];renderMd(ann,s?.annales||'')}
+ if(typeof persoAfter==='function')persoAfter(r);
  restoreFields(keep)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&nCur)flushNote(nCur)});
 addEventListener('pagehide',()=>{if(nCur)flushNote(nCur)});
@@ -941,6 +947,7 @@ document.addEventListener('keydown',e=>{const t=e.target;
   let pre=m[1].startsWith('☑')?'☐ ':m[1];const n=/^(\d+)\. /.exec(pre);if(n)pre=(+n[1]+1)+'. ';
   if(line.trim()===m[1].trim()){t.value=v.slice(0,ls)+v.slice(a);t.setSelectionRange(ls,ls)}else{t.value=v.slice(0,a)+'\n'+pre+v.slice(a);const p=a+1+pre.length;t.setSelectionRange(p,p)}nGrow(t);noteInput()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f,v=id=>(document.getElementById(id)?.value||'').trim();
+ if(f&&f.startsWith('ps-'))return; // formulaires Perso : gérés dans perso.js
  switch(f){
  case'quick':{const t=v('q-title');if(!t)return;const d=new Date();d.setDate(d.getDate()+1);put('tasks',uid(),{title:t,kind:'devoir',due:dkey(d),done:false,at:Date.now()});break}
  case'addtask':{const t={title:v('t-title'),kind:v('t-kind'),sub:v('t-sub'),due:v('t-due'),done:false,at:Date.now()};if(!t.title)return;const rem=!!document.getElementById('t-rem')?.checked,id=uid();put('tasks',id,t);if(rem&&t.due)remind(t,id);break}
@@ -1017,6 +1024,7 @@ function watchFolder(key,fo){if(!mcp||!fo||dw[key]===fo)return;dw[key]=fo;
   const r=route();if(/^(m|mc|me|md|c)-/.test(r))render()},{refetchInterval:900000})}catch(e){docs[key]={err:'erreur'}}}
 function watchDocs(sid){const s=S.subjects[sid];watchFolder(sid,folderOf(s));const fid=u=>(/folders\/([\w-]+)/.exec(u||'')||[])[1];const m=fid(s?.drive24);if(m)watchFolder(sid+'@24',m);(s?.s1gm||[]).forEach((u,i)=>{const f=fid(u);if(f)watchFolder(sid+'@s'+i,f)})}
 /* ---------- boot ---------- */
+/*@@PERSO@@*/
 function migrate(){if(S.subjects.algebre){del('subjects','algebre');if(S.prog.algebre)del('prog','algebre')}
  const P=window.MH_PERSO,cur=(S.meta.settings||{}).mig||0;if(!P?.steps)return;const todo=P.steps.filter(x=>x.v>cur);if(!todo.length)return;
  todo.forEach(P=>{

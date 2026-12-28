@@ -3,7 +3,8 @@
    mais branchées sur ton compte Google. */
 {
 const run = (fn, ...args) => new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...args));
-const COLS = ['subjects', 'prog', 'fiches', 'tasks', 'days', 'grades', 'apps', 'meta', 'notes', 'cards'];
+const COLS = ['subjects', 'prog', 'fiches', 'tasks', 'days', 'grades', 'apps', 'meta', 'notes', 'cards',
+  'pset', 'pexo', 'pprog', 'pws', 'pbody', 'pfight', 'pcomp', 'pcardio', 'pprod', 'prout', 'pdict', 'pdlog', 'pwish', 'phab', 'phlog', 'pplan'];
 let cache = null, loading = null;
 const listeners = {};
 const snap = (c, fromCache) => {
@@ -91,7 +92,13 @@ const TOOLS = {
   'Google Calendar/list_events': i => run('calEvents', JSON.stringify(i)),
   'Google Calendar/create_event': i => run('calCreate', JSON.stringify(i)),
   'Google Drive/search_files': i => run('driveList', i.query),
-  'Moodle/events': i => run('moodleEvents', i.url)
+  'Moodle/events': i => run('moodleEvents', i.url),
+  'Google Calendar/create_series': i => run('calSeries', JSON.stringify(i)),
+  'Google Calendar/delete_series': i => run('calSeriesDelete', i.id),
+  'MoussHub/glb_list': () => run('glbList'),
+  'MoussHub/glb_meta': i => run('glbMeta', i.id),
+  'MoussHub/glb_chunk': i => run('glbChunk', i.id, i.start, i.len),
+  'MoussHub/export_csv': i => run('exportCsv', JSON.stringify(i.files))
 };
 const call = (server, tool, input) => {
   const f = TOOLS[server + '/' + tool];
