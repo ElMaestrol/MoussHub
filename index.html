@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MoussHub</title>
 <meta name="claude:search" content="Tableau de bord d'études personnel pour une école d'ingénieur : compte à rebours des partiels, matières avec chapitres et suivi cours vu et TD maîtrisés, niveau de confiance, fiches de révision en Markdown et LaTeX. Tâches et projets avec rappels, chrono d'étude avec statistiques de la semaine, planning de révision généré automatiquement jusqu'aux examens, calcul des moyennes par UE, suivi des candidatures de stage et de mobilité, derniers mails. Style application mobile, une couleur par bloc de matières.">
-<meta name="theme-color" content="#0e1014">
+<meta name="theme-color" content="#f7f5f1" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f1116" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0e1014);--ink:light-dark(#121316,#eceef2);--mut:light-dark(#5b6170,#9aa1ae);
---line:light-dark(#e4e6ea,#252932);--card:light-dark(#f3f4f6,#171a21);--card2:light-dark(#e9ebef,#1f232c);
---ma:#5865d0;--in:#2f8a84;--cu:#8a6f9c;--ok:#2f9a6a;--bad:#c9474d;--warm:#e08a3c;--hero:linear-gradient(135deg,#343c9a 0%,#5865d0 55%,#2f8a84 120%);
+--bg:light-dark(#f7f5f1,#0f1116);--ink:light-dark(#1c1d21,#eef0f4);--mut:light-dark(#686c76,#9aa1ae);
+--line:light-dark(#e8e3db,#272b35);--card:light-dark(#ffffff,#181b22);--card2:light-dark(#f2eee8,#22262f);--sh:light-dark(0 1px 2px rgba(60,40,20,.05),0 0 #0000);
+--ma:#5865d0;--in:#2f8a84;--cu:#8a6f9c;--ok:#2f9a6a;--bad:#c9474d;--warm:#e08a3c;--hero:linear-gradient(135deg,#ff6a3d 0%,#e8457f 55%,#7c4dff 120%);
 --ma-s:light-dark(#eaecfa,#1c2040);--in-s:light-dark(#e2f1ef,#132826);--cu-s:light-dark(#efeaf3,#241d2a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.disp{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Bricolage Grotesque", "Plus Jakarta Sans",Inter,sans-serif;line-height:1.05;margin:0}
 h1{font-size:clamp(30px,5vw,44px);font-weight:700}
 h2{font-size:22px;font-weight:600;margin-bottom:12px}
 h3{font-size:18px;font-weight:600}
@@ -62,7 +62,7 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .bar i.a{opacity:.4}
 /* hero */
 .hero{border-radius:28px;padding:clamp(20px,3vw,32px);background:var(--hero);border:1px solid var(--line);color:#fff;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center;margin-bottom:18px}
-.cd b{display:block;font:700 clamp(64px,12vw,128px)/.9 "Space Grotesk",sans-serif;letter-spacing:-.03em}
+.cd b{display:block;font:700 clamp(64px,12vw,128px)/.9 "Bricolage Grotesque",sans-serif;letter-spacing:-.03em}
 .cd span{font-size:16px;opacity:.92}
 .wk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .wk .d{display:grid;gap:6px;align-content:start}
@@ -85,7 +85,7 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .shead h1{margin:6px 0 10px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:16px}
 .stats div{background:var(--bg);border-radius:14px;padding:12px}
-.stats b{font:700 26px "Space Grotesk",sans-serif;display:block}
+.stats b{font:700 26px "Bricolage Grotesque",sans-serif;display:block}
 .ch{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .tour{border:2px solid var(--c);border-radius:12px;background:none;min-width:92px;min-height:44px;font-size:13px;font-weight:600;padding:4px 8px}
 .tour.t1{background:color-mix(in srgb,var(--c) 30%,transparent)}
@@ -122,7 +122,7 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .cal.one .ch-row,.cal.one .cbody{grid-template-columns:44px minmax(0,1fr);min-width:0}
 .ch-row{position:sticky;top:0;background:var(--card);z-index:3;border-bottom:1px solid var(--line)}
 .chd{border:0;background:none;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:inherit}
-.chd small{text-transform:capitalize;font-size:12px}.chd b{font:700 20px "Space Grotesk",sans-serif;width:34px;height:34px;display:grid;place-items:center;border-radius:50%}
+.chd small{text-transform:capitalize;font-size:12px}.chd b{font:700 20px "Bricolage Grotesque",sans-serif;width:34px;height:34px;display:grid;place-items:center;border-radius:50%}
 .chd.today b{background:var(--ma);color:#fff}
 .alld{font-size:11px;background:var(--card2);border-radius:6px;padding:1px 5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cbody{position:relative}
@@ -162,7 +162,7 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
 .tile{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) 16px;gap:14px;align-items:center;background:var(--card);border-radius:20px;padding:20px;text-decoration:none;color:inherit;border:1px solid transparent;transition:border-color .2s}
 .tile:hover{border-color:var(--c)}
-.tile b{display:block;font:700 21px "Space Grotesk",sans-serif}.tile small{display:block;margin-top:3px}
+.tile b{display:block;font:700 21px "Bricolage Grotesque",sans-serif}.tile small{display:block;margin-top:3px}
 .tic{width:52px;height:52px;border-radius:16px;background:var(--cs);color:var(--c);display:grid;place-items:center}
 .tic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tile .tb{grid-column:1/-1;height:8px}
@@ -174,7 +174,7 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .pct input{accent-color:var(--c);min-height:32px;padding:0;border:0;background:none}.pct b{text-align:right}
 .feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-bottom:16px}
 .fcard{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:center;text-align:left;border:2px solid var(--c);background:var(--card);border-radius:20px;padding:16px;color:inherit}
-.fcard b{display:block;font:700 18px "Space Grotesk",sans-serif}.fcard small{display:block;overflow-wrap:anywhere}
+.fcard b{display:block;font:700 18px "Bricolage Grotesque",sans-serif}.fcard small{display:block;overflow-wrap:anywhere}
 .ph{margin:20px 0 2px;font-size:17px;color:var(--c)}
 .dks{display:inline-flex;gap:4px;margin-right:8px;vertical-align:1px}.dk{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--cs);color:var(--c)}.dk.ch{background:var(--card2);color:var(--mut)}
 .viewer{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
@@ -195,7 +195,7 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .grp{margin:18px 0 4px;font-size:13px;font-weight:600;color:var(--mut)}
 /* chrono */
 .timer{border-radius:28px;padding:clamp(20px,4vw,40px);background:var(--card);text-align:center;margin-bottom:18px}
-.timer .t{font:700 clamp(56px,13vw,112px)/1 "Space Grotesk",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:10px 0 18px}
+.timer .t{font:700 clamp(56px,13vw,112px)/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:10px 0 18px}
 .timer .chips{justify-content:center;margin-bottom:18px}
 .bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:180px;margin-top:10px}
 .bars div{display:grid;grid-template-rows:auto 1fr auto;height:100%;text-align:center;font-size:13px;gap:4px}
@@ -226,7 +226,7 @@ label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .ue table{width:100%;border-collapse:collapse;font-size:15px}
 .ue td,.ue th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 .ue th{font-size:13px;color:var(--mut);font-weight:500}
-.avg{font:700 20px "Space Grotesk",sans-serif}
+.avg{font:700 20px "Bricolage Grotesque",sans-serif}
 .ects{width:70px;min-height:36px;padding:4px 8px}
 .gch{display:inline-flex;align-items:center;gap:2px;background:var(--card2);border-radius:999px;padding:2px 2px 2px 10px;margin:2px;font-size:14px}
 .gch button{border:0;background:none;width:30px;height:30px;color:var(--mut)}
@@ -254,9 +254,9 @@ nav .mo{display:none}
 .nback{text-decoration:none;color:var(--ma);font-weight:600;font-size:17px;padding:8px 0}
 .nsel{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 .ndate{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 4px}
-.ntitle{border:0;background:none;font:700 28px "Space Grotesk",Inter,sans-serif;padding:6px 0;min-height:0;border-radius:0}
+.ntitle{border:0;background:none;font:700 28px "Bricolage Grotesque", "Plus Jakarta Sans",Inter,sans-serif;padding:6px 0;min-height:0;border-radius:0}
 .ntitle:focus,.nbody:focus{outline:none}
-.nbody{border:0;background:none;font:17px/1.6 Inter,sans-serif;padding:4px 0 35vh;min-height:60vh;resize:none;overflow:hidden;border-radius:0}
+.nbody{border:0;background:none;font:17px/1.6 "Plus Jakarta Sans",Inter,sans-serif;padding:4px 0 35vh;min-height:60vh;resize:none;overflow:hidden;border-radius:0}
 .ntools{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}.ntools button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;font-size:14px;min-height:36px}
 .ntitle-v{font-size:28px;margin:8px 0 10px}.nview{font-size:17px;padding-bottom:30vh}
 .nck{border:0;background:none;font-size:21px;padding:0 4px;line-height:1;cursor:pointer;color:var(--mut)}.nck.on{color:var(--ok)}
@@ -277,11 +277,83 @@ nav .mo{display:none}
  .hero{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:no-preference){.bar i,.btn,.chip{transition:all .2s}}
+/* ===== v16 : une couleur par rubrique, cartes blanches sur fond chaud ===== */
+:root{--c-accueil:#ff6a3d;--c-cours:#3b7cf6;--c-taches:#1fae7a;--c-planning:#8b5cf6;--c-notes:#eaa700;--c-cartes:#ec4899;--c-chrono:#ef4444;--c-perso:#10a594;--c-moyennes:#6366f1;--c-carriere:#f08a00;--c-mails:#0ea5e9;
+ --d-accueil:#e04e22;--d-cours:#2563eb;--d-taches:#11875c;--d-planning:#7040e6;--d-notes:#a87800;--d-cartes:#cf2c7c;--d-chrono:#d42f2f;--d-perso:#0b8578;--d-moyennes:#4f46e5;--d-carriere:#c26500;--d-mails:#0284c7}
+main{--sc:var(--c-accueil);--ma:var(--d-accueil);position:relative;isolation:isolate}
+main[data-sec=cours]{--sc:var(--c-cours);--ma:var(--d-cours)}main[data-sec=taches]{--sc:var(--c-taches);--ma:var(--d-taches)}
+main[data-sec=planning]{--sc:var(--c-planning);--ma:var(--d-planning)}main[data-sec=notes]{--sc:var(--c-notes);--ma:var(--d-notes)}
+main[data-sec=cartes]{--sc:var(--c-cartes);--ma:var(--d-cartes)}main[data-sec=chrono]{--sc:var(--c-chrono);--ma:var(--d-chrono)}
+main[data-sec=perso]{--sc:var(--c-perso);--ma:var(--d-perso)}main[data-sec=moyennes]{--sc:var(--c-moyennes);--ma:var(--d-moyennes)}
+main[data-sec=carriere]{--sc:var(--c-carriere);--ma:var(--d-carriere)}main[data-sec=mails]{--sc:var(--c-mails);--ma:var(--d-mails)}
+main{--ma-s:color-mix(in srgb,var(--sc) 14%,var(--card))}
+main::before{content:"";position:absolute;left:0;right:0;top:0;height:340px;z-index:-1;pointer-events:none;background:radial-gradient(60% 100% at 12% 0%,color-mix(in srgb,var(--sc) 20%,transparent),transparent 72%),radial-gradient(40% 80% at 90% 0%,color-mix(in srgb,var(--sc) 10%,transparent),transparent 70%)}
+.top h1{letter-spacing:-.025em}
+.top h1::after{content:"";display:block;width:44px;height:5px;border-radius:9px;background:var(--sc);margin-top:10px}
+.card{border:1px solid var(--line);box-shadow:var(--sh)}
+.btn{box-shadow:0 1px 0 rgba(255,255,255,.18) inset}.btn:hover{filter:brightness(1.07)}
+.btn.g{background:var(--card2);box-shadow:none}.btn.x{box-shadow:none}
+.chip{background:var(--card)}.chip:hover{border-color:var(--sc)}
+input,select,textarea{background:var(--card)}
+.card input,.card select,.card textarea{background:var(--bg)}
+input:focus,select:focus,textarea:focus{border-color:var(--sc);outline:3px solid color-mix(in srgb,var(--sc) 22%,transparent);outline-offset:0}
+.tag{background:color-mix(in srgb,var(--sc) 12%,var(--card2))}
+/* widgets de l'accueil : teinte de leur couleur */
+.wc{border-top:0;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 11%,var(--card)) 0,var(--card) 120px)}
+.wh{gap:12px}.wh i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;font-style:normal}
+.wh i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* matières */
+.sub{border-top:0;border:1px solid color-mix(in srgb,var(--c) 22%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--c) 15%,var(--card)),var(--card) 80%);transition:transform .15s,box-shadow .15s}
+.sub:hover,.tile:hover{transform:translateY(-2px);box-shadow:0 8px 24px color-mix(in srgb,var(--c,var(--sc)) 18%,transparent)}
+.tile{transition:transform .15s,box-shadow .15s}
+/* menu : icônes en pastilles de couleur */
+.brand i,.mbrand i{color:var(--c-accueil)}
+nav a{--nc:var(--c-accueil);color:var(--ink);font-weight:500}
+nav a[data-r=cours]{--nc:var(--c-cours)}nav a[data-r=taches]{--nc:var(--c-taches)}nav a[data-r=planning]{--nc:var(--c-planning)}nav a[data-r=notes]{--nc:var(--c-notes)}nav a[data-r=cartes]{--nc:var(--c-cartes)}nav a[data-r=chrono]{--nc:var(--c-chrono)}nav a[data-r=perso]{--nc:var(--c-perso)}nav a[data-r=moyennes]{--nc:var(--c-moyennes)}nav a[data-r=carriere]{--nc:var(--c-carriere)}nav a[data-r=mails]{--nc:var(--c-mails)}nav a[data-r=plus]{--nc:#6b7280}
+nav a svg{width:30px;height:30px;padding:6px;border-radius:9px;background:var(--nc);color:#fff;stroke-width:2.1}
+nav a.on{background:color-mix(in srgb,var(--nc) 14%,var(--card));color:var(--ink);font-weight:700}
+nav a:not(.on):hover{background:var(--card)}
+nav{background:var(--bg)}
+@media(max-width:899px){
+ nav a svg{background:none;color:var(--nc);padding:3px;width:28px;height:28px}
+ nav a.on svg{background:var(--nc);color:#fff;padding:4px}
+ nav a.on{background:none;color:var(--nc)}
+ nav{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+}
+.fab{background:var(--sc);box-shadow:0 8px 24px color-mix(in srgb,var(--sc) 45%,transparent)}
+.toast{border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.empty{background:color-mix(in srgb,var(--sc) 5%,transparent);border-color:color-mix(in srgb,var(--sc) 30%,var(--line))}
+.chd.today b{background:var(--sc)}
+.timer{background:linear-gradient(170deg,color-mix(in srgb,var(--sc) 12%,var(--card)),var(--card) 70%);border:1px solid var(--line)}
+.meteo{background:linear-gradient(140deg,#ffd27a,#ff9a5a 60%,#ff7a59);color:#2b1608;border:0}
+.meteo.cloud{background:linear-gradient(140deg,#cfd9e6,#9fb2c8);color:#1b2533}.meteo.rain,.meteo.storm{background:linear-gradient(140deg,#7aa7d9,#4f72b8);color:#fff}
+.meteo.snow{background:linear-gradient(140deg,#e9f1fb,#b9cde6);color:#1b2533}.meteo.night{background:linear-gradient(140deg,#2b2f6b,#4a3f8f);color:#fff}
+.meteo small{color:inherit;opacity:.85;display:block}.mt{display:flex;gap:14px;align-items:center}.mic{font-size:54px;line-height:1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.15))}
+.mtt{font:700 46px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.03em}
+.mdays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.mdays div{background:rgba(255,255,255,.28);border-radius:14px;padding:8px;text-align:center;display:grid;gap:1px}.mdays span{font-size:22px}
+.mtip{margin:12px 0 0;font-weight:600;font-size:14px}
+.hgrid{grid-auto-flow:row dense}
+/* menu repliable (ordinateur) */
+.navt,.navsc,.navpin{display:none}
+@media(min-width:900px){
+ .navpin{display:flex;align-items:center;gap:12px;margin-top:auto;border:0;background:none;color:var(--mut);padding:10px 12px;border-radius:12px;font-size:14px;min-height:40px;text-align:left}
+ .navpin svg{width:20px;height:20px}.navpin:hover{background:var(--card)}
+ .app.pin .navpin{color:var(--ma)}
+ .app:not(.pin){grid-template-columns:minmax(0,1fr)}
+ .app:not(.pin) nav{position:fixed;left:0;top:0;bottom:0;width:250px;height:auto;background:var(--bg);z-index:26;transform:translateX(-104%);transition:transform .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 0 rgba(0,0,0,0);overflow-y:auto}
+ .app.open nav{transform:none;box-shadow:12px 0 40px rgba(0,0,0,.18)}
+ .app:not(.pin) .navt{display:grid;place-items:center;position:fixed;top:18px;left:18px;z-index:24;width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.06)}
+ .navt svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+ .app.open .navsc{display:block;position:fixed;inset:0;z-index:25;background:rgba(10,12,20,.28);backdrop-filter:blur(2px)}
+ .app:not(.pin) main{padding-left:max(4vw,84px);margin:0 auto}
+}
 /*@@PERSOCSS@@*/
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" id="app">
+<button class="navt" id="navt" data-a="navt" aria-label="Ouvrir le menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<div class="navsc" data-a="navt"></div>
 <nav id="nav">
  <div class="brand"><img src="icon-192.png" alt="" width="32" height="32" style="vertical-align:-8px;margin-right:8px;border-radius:8px">Mouss<i>Hub</i></div>
  <a href="#accueil" data-r="accueil"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
@@ -295,6 +367,7 @@ nav .mo{display:none}
  <a href="#moyennes" data-r="moyennes" class="mx"><svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M2 20h20"/></svg>Moyennes</a>
  <a href="#carriere" data-r="carriere" class="mx"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Carrière</a>
  <a href="#mails" data-r="mails" class="mx"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mails</a>
+ <button class="navpin mx" data-a="navpin" title="Garder le menu affiché"><svg viewBox="0 0 24 24"><path d="M15 4l5 5-3 1-4 4 1 4-2 2-4-4-5 5 5-5-4-4 2-2 4 1 4-4z"/></svg><span>Épingler le menu</span></button>
  <a href="#" data-a="more" data-r="plus" class="mo"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Plus</a>
 </nav>
 <main id="main"><p class="mut">Chargement de MoussHub…</p></main>
@@ -348,35 +421,37 @@ const subName=id=>id==='sport'?'Sport':S.subjects[id]?.short||S.subjects[id]?.na
 function dueLabel(due){if(!due)return'';const n=dayDiff(parseD(due));if(n<0)return`<span class="late">en retard (${-n} j)</span>`;if(n===0)return'<span class="late">aujourd\'hui</span>';if(n===1)return'demain';return fmtD(parseD(due))+` · J-${n}`}
 
 /* ---------- views ---------- */
-const HW=[['jour','Révisions du jour'],['taches','À faire cette semaine'],['examens','Prochains examens'],['temps',"Temps d'étude"],['avancement','Où j\'en suis dans mes cours'],['news','Nouveautés'],['agenda','Agenda'],['perso','Aujourd\'hui perso']];
-function homeCfg(){const h=(S.meta.settings||{}).home||{},o=(h.order||[]).filter(k=>HW.some(([x])=>x===k));HW.forEach(([k])=>{if(!o.includes(k))o.push(k)});return{order:o,hide:h.hide||['avancement']}}
-const wh=(c,t,extra)=>`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 class="wh" style="margin:0"><i style="background:${c}"></i>${t}</h2>${extra||''}</div>`;
+const HW=[['meteo','Météo'],['jour','Révisions du jour'],['taches','À faire cette semaine'],['examens','Prochains examens'],['temps',"Temps d'étude"],['avancement','Où j\'en suis dans mes cours'],['news','Nouveautés'],['agenda','Agenda'],['perso','Aujourd\'hui perso']];
+function homeCfg(){const h=(S.meta.settings||{}).home||{},o=(h.order||[]).filter(k=>HW.some(([x])=>x===k));HW.forEach(([k])=>{if(!o.includes(k)){if(k==='meteo'&&o.length)o.splice(1,0,k);else o.push(k)}});return{order:o,hide:h.hide||['avancement']}}
+const WICO={'Prochains examens':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>','À faire cette semaine':'<path d="M5 12l4 4L19 7"/>',"Temps d'étude":'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',"Où j'en suis":'<path d="M4 19l5-6 4 3 7-9"/>','Nouveautés':'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>','Agenda':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>','Révisions du jour':'<path d="M4 19V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/>'};
+const wh=(c,t,extra)=>`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 class="wh" style="margin:0"><i style="background:${c}">${WICO[t]?`<svg viewBox="0 0 24 24">${WICO[t]}</svg>`:''}</i>${t}</h2>${extra||''}</div>`;
 function vHome(){
  const ex=exams(),fut=ex.filter(e=>e.d>new Date()),first=fut[0];
  const h=new Date().getHours(),hi=h<5?'Bonne nuit':h<18?'Salut':'Bonsoir';
  const W={};
  if(fut.length){const n=dayDiff(first.d);
-  W.examens=`<section class="card wc" style="--c:var(--bad)">${wh('var(--bad)','Prochains examens')}<div class="row" style="gap:14px;align-items:baseline"><span class="disp" style="font-size:30px;font-weight:700;color:var(--bad)">${n>0?'J-'+n:'Jour J'}</span><small>${esc(first.s.short||first.s.name)} · ${esc(fmtD(first.d,{weekday:'short',day:'numeric',month:'short'}))} à ${hm(first.d)}</small></div>
+  W.examens=`<section class="card wc" style="--c:var(--c-chrono)">${wh('var(--c-chrono)','Prochains examens')}<div class="row" style="gap:14px;align-items:baseline"><span class="disp" style="font-size:30px;font-weight:700;color:var(--bad)">${n>0?'J-'+n:'Jour J'}</span><small>${esc(first.s.short||first.s.name)} · ${esc(fmtD(first.d,{weekday:'short',day:'numeric',month:'short'}))} à ${hm(first.d)}</small></div>
   <div class="exl">${fut.slice(1,6).map(e=>`<a href="#me-${esc(e.s.id)}"><i style="background:${col(e.s)}"></i><span>${esc(e.s.short||e.s.name)}</span><small>${esc(fmtD(e.d,{weekday:'short',day:'numeric',month:'short'}))} · J-${dayDiff(e.d)}</small></a>`).join('')}</div></section>`}
  const open=tasks().filter(t=>!t.done&&t.due&&dayDiff(parseD(t.due))<=7).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,7);
  const wd=weekDays(),wm=wd.map(d=>dayMin(dkey(d))),mx=Math.max(60,...wm),tot=wm.reduce((a,b)=>a+b,0);
  const today=dayMin(dkey(new Date())),goal=(S.meta.settings||{}).goal||0;
  const sl=subs();
  W.jour=todayCard();
- W.taches=`<section class="card wc" style="--c:var(--warm)">${wh('var(--warm)','À faire cette semaine','<a href="#taches" class="btn g s" style="text-decoration:none">Tout voir</a>')}
+ W.taches=`<section class="card wc" style="--c:var(--c-taches)">${wh('var(--c-taches)','À faire cette semaine','<a href="#taches" class="btn g s" style="text-decoration:none">Tout voir</a>')}
    ${open.length?open.map(taskRow).join(''):'<p class="mut">Rien d\'urgent dans les 7 jours.</p>'}
    <form class="row" data-f="quick" style="margin-top:12px;flex-wrap:nowrap"><input id="q-title" placeholder="Ajouter une tâche pour demain…" aria-label="Nouvelle tâche"><button class="btn">Ajouter</button></form></section>`;
- W.temps=`<section class="card wc" style="--c:var(--in)">${wh('var(--in)',"Temps d'étude",`<a href="#chrono" class="btn g s" style="text-decoration:none">${S.meta.timer?.start?'En cours…':'Lancer le chrono'}</a>`)}
+ W.temps=`<section class="card wc" style="--c:var(--c-carriere)">${wh('var(--c-carriere)',"Temps d'étude",`<a href="#chrono" class="btn g s" style="text-decoration:none">${S.meta.timer?.start?'En cours…':'Lancer le chrono'}</a>`)}
    <div class="row" style="gap:28px"><div><span class="disp" style="font-size:34px;font-weight:700;color:var(--in)">${fmtM(today)}</span><br><small>aujourd'hui${goal?' / objectif '+fmtM(goal):''}</small></div><div><span class="disp" style="font-size:34px;font-weight:700">${fmtM(tot)}</span><br><small>cette semaine</small></div></div>
    ${barsHTML(wd,wm,mx,goal)}</section>`;
- W.avancement=`<section class="card wc" style="grid-column:1/-1;--c:var(--cu)">${wh('var(--cu)',"Où j'en suis",'<small>ton estimation, à régler dans chaque cours</small>')}
+ W.avancement=`<section class="card wc" style="grid-column:1/-1;--c:var(--c-cours)">${wh('var(--c-cours)',"Où j'en suis",'<small>ton estimation, à régler dans chaque cours</small>')}
    ${sl.filter(s=>!isCC(s)).map(s=>{const v=manualPct(s.id);return`<a href="#m-${esc(s.id)}" class="hb" style="text-decoration:none"><span>${esc(s.short||s.name)}</span><span class="bar"><i style="width:${v??0}%;background:${col(s)}"></i></span><b>${v==null?'–':v+' %'}</b></a>`}).join('')}</section>`;
- W.news=`<section class="card wc" style="grid-column:1/-1;--c:var(--ma)">${wh('var(--ma)','Nouveautés','<a href="#mails" class="btn g s" style="text-decoration:none">Tous les mails</a>')}<small>Non lus : école, Moodle, Teams, LinkedIn.</small><div id="news">${newsHTML()}</div></section>`;
- W.agenda=`<section class="card wc" style="grid-column:1/-1;--c:var(--ok)" id="agenda">${wh('var(--ok)','Agenda',safeUrl((S.meta.settings||{}).ent)?`<a class="btn g s" href="${esc(safeUrl(S.meta.settings.ent)+'&dt='+dkey(new Date()))}" target="_blank" rel="noopener" style="text-decoration:none">Emploi du temps ENT</a>`:'')}<div id="ag">${agendaHTML()}</div></section>`;
+ W.news=`<section class="card wc" style="grid-column:1/-1;--c:var(--c-mails)">${wh('var(--c-mails)','Nouveautés','<a href="#mails" class="btn g s" style="text-decoration:none">Tous les mails</a>')}<small>Non lus : école, Moodle, Teams, LinkedIn.</small><div id="news">${newsHTML()}</div></section>`;
+ W.agenda=`<section class="card wc" style="grid-column:1/-1;--c:var(--c-perso)" id="agenda">${wh('var(--c-perso)','Agenda',safeUrl((S.meta.settings||{}).ent)?`<a class="btn g s" href="${esc(safeUrl(S.meta.settings.ent)+'&dt='+dkey(new Date()))}" target="_blank" rel="noopener" style="text-decoration:none">Emploi du temps ENT</a>`:'')}<div id="ag">${agendaHTML()}</div></section>`;
  if(typeof persoHomeCard==='function')W.perso=persoHomeCard();
+ W.meteo=meteoCard();
  const cfg=homeCfg(),shown=cfg.order.filter(k=>!cfg.hide.includes(k)&&W[k]);
  return `<div class="mbrand">Mouss<i>Hub</i></div><div class="top"><div><h1>${hi} <span style="color:var(--ma)">Mouss</span></h1><small>${esc(fmtD(new Date(),{weekday:'long',day:'numeric',month:'long'}))}</small></div><div class="row"><span class="sync">${esc(syncMsg)}</span><button class="kebab" data-a="homecfg" aria-label="Personnaliser l'accueil"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></div></div>
- <div class="grid">${shown.map(k=>W[k]).join('')||'<div class="empty" style="grid-column:1/-1">Tous les widgets sont masqués. Touche ⋮ pour en afficher.</div>'}</div>`}
+ <div class="grid hgrid">${shown.map(k=>W[k]).join('')||'<div class="empty" style="grid-column:1/-1">Tous les widgets sont masqués. Touche ⋮ pour en afficher.</div>'}</div>`}
 function openHomeCfg(){const c=homeCfg();
  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close" style="align-items:end"><div class="md-box" style="max-width:520px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Personnaliser l'accueil</h2><button class="btn x" data-a="close" aria-label="Fermer">✕</button></div>
  <small>Coche ce que tu veux voir, et change l'ordre avec les flèches.</small>
@@ -384,6 +459,23 @@ function openHomeCfg(){const c=homeCfg();
  <button class="btn g s" data-a="close" style="margin-top:12px">Terminé</button></div></div>`}
 function barsHTML(wd,wm,mx,goal){const tk=dkey(new Date());return `<div class="bars">${wd.map((d,i)=>`<div><small>${wm[i]?fmtM(wm[i]).replace(' min','m'):''}</small><span class="col" style="${goal&&wm[i]>=goal?'outline:2px solid var(--ok)':''}"><i style="height:${wm[i]/mx*100}%;background:${dkey(d)===tk?'var(--ma)':'var(--ink)'};opacity:${dkey(d)===tk?1:.75}"></i></span><span class="${dkey(d)===tk?'td':''}">${esc(fmtD(d,{weekday:'short'}).replace('.',''))}</span></div>`).join('')}</div>`}
 
+/* ---------- météo (Open-Meteo, gratuit, sans clé ; Cergy par défaut) ---------- */
+let meteo=null,meteoAt=0;
+const WMO=c=>c===0?['☀️','Grand soleil','sun']:c<=2?['🌤️','Plutôt ensoleillé','sun']:c===3?['☁️','Couvert','cloud']:c<=48?['🌫️','Brouillard','cloud']:c<=57?['🌦️','Bruine','rain']:c<=67?['🌧️','Pluie','rain']:c<=77?['🌨️','Neige','snow']:c<=82?['🌦️','Averses','rain']:c<=86?['🌨️','Averses de neige','snow']:['⛈️','Orage','storm'];
+function meteoLoad(){if(meteo&&Date.now()-meteoAt<1800000)return;meteoAt=Date.now();
+ try{const c=JSON.parse(localStorage.getItem('mh-meteo')||'null');if(c&&Date.now()-c.at<1800000){meteo=c.d;return}}catch(e){}
+ const st=S.meta.settings||{},lat=+st.lat||49.036,lon=+st.lon||2.063;
+ const url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=4&timezone=Europe%2FParis';
+ const done=d=>{if(!d||!d.current){meteo={err:1};return}meteo=d;try{localStorage.setItem('mh-meteo',JSON.stringify({at:Date.now(),d}))}catch(e){}const el=document.getElementById('meteo');if(el)el.outerHTML=meteoCard()};
+ const viaSrv=()=>{try{google.script.run.withSuccessHandler(t=>{try{done(JSON.parse(t))}catch(e){done(null)}}).withFailureHandler(()=>done(null)).weather(lat,lon)}catch(e){done(null)}};
+ fetch(url).then(r=>r.ok?r.json():Promise.reject()).then(done,viaSrv)}
+function meteoCard(){meteoLoad();const st=S.meta.settings||{};
+ if(!meteo||meteo.err)return`<section class="card wc meteo" id="meteo" style="--c:#0ea5e9"><div class="row" style="justify-content:space-between"><b>Météo</b><small class="mut">${meteo?'indisponible pour le moment':'chargement…'}</small></div></section>`;
+ const c=meteo.current,dl=meteo.daily,[ic,lab,k]=WMO(c.weather_code),night=!c.is_day,rain=dl.precipitation_probability_max[0]||0;
+ const tip=rain>=50?'☂️ Prends un parapluie aujourd\'hui.':(c.temperature_2m>=8&&c.temperature_2m<=24&&rain<30&&!night)?'🏃 Temps idéal pour un cardio dehors.':c.temperature_2m<3?'🧣 Il fait froid : couvre-toi bien.':c.temperature_2m>28?'💧 Chaleur : pense à boire.':'';
+ return`<section class="card wc meteo ${night?'night':k}" id="meteo"><div class="mt"><span class="mic">${night&&k==='sun'?'🌙':ic}</span><div><b class="mtt">${Math.round(c.temperature_2m)}°</b><small>${esc(night&&k==='sun'?'Nuit dégagée':lab)} · ressenti ${Math.round(c.apparent_temperature)}°</small><small>${esc(st.ville||'Cergy')} · min ${Math.round(dl.temperature_2m_min[0])}° · max ${Math.round(dl.temperature_2m_max[0])}° · pluie ${rain} %</small></div></div>
+ <div class="mdays">${[1,2,3].map(i=>`<div><small>${esc(fmtD(parseD(dl.time[i]),{weekday:'short'}).replace('.',''))}</small><span>${WMO(dl.weather_code[i])[0]}</span><b>${Math.round(dl.temperature_2m_max[i])}°</b><small>${Math.round(dl.temperature_2m_min[i])}°</small></div>`).join('')}</div>
+ ${tip?`<p class="mtip">${tip}</p>`:''}</section>`}
 let agenda=null;
 function agendaHTML(){if(!mcp)return'<p class="mut">L\'agenda Google s\'affichera ici une fois la connexion acceptée.</p>';if(agenda===null)return'<p class="mut">Chargement…</p>';if(agenda.err)return`<p class="mut">Agenda indisponible (${esc(agenda.err)}).</p>`;
  const ev=agenda.ev;if(!ev.length)return'<p class="mut">Rien dans ton Google Agenda cette semaine. Astuce : abonne Google Agenda au lien iCal de ton ENT pour voir ton emploi du temps ici.</p>';
@@ -748,7 +840,7 @@ function markDone(x){const k=x.k;const dd=clone(S.days[k]);dd.done=dd.done||[];d
  else if(x.u==='conf')setProg(x.sid,x.cid,y=>({...y,k:Math.max(y.k||0,4)}));
  else if(x.u==='ann'){const p=clone(S.prog[x.sid]);p.ann=(p.ann||0)+1;put('prog',x.sid,p)}}
 function todayCard(){const P=buildPlan();lastPlan=P;const tk=dkey(new Date()),mine=slotList().filter(x=>x.k===tk).sort((a,b)=>a.s.localeCompare(b.s)),pr=(P.days[0]&&P.days[0].k===tk?P.days[0].items:[]);
- return `<section class="card wc" style="grid-column:1/-1;--c:var(--ma)">${wh('var(--ma)','Révisions du jour','<a href="#planning" class="btn g s" style="text-decoration:none" data-a="gocal" data-v="jour">Planning</a>')}
+ return `<section class="card wc" style="grid-column:1/-1;--c:var(--c-planning)">${wh('var(--c-planning)','Révisions du jour','<a href="#planning" class="btn g s" style="text-decoration:none" data-a="gocal" data-v="jour">Planning</a>')}
  ${mine.map(x=>{const s=S.subjects[x.sid];return`<div class="blk ${x.done?'dn':''}"><i style="background:${s?col(s):'var(--mut)'}"></i><div><b>${x.s.replace(':','h')} – ${x.e.replace(':','h')} · ${esc(s?.short||s?.name||'Perso')}</b><br><small>${esc(x.lab)}</small></div>${x.done?'<small>fait ✓</small>':`<button class="btn g s" data-a="sdone" data-id="${x.id}">Fait</button>`}</div>`}).join('')}
  ${!mine.length?`<p class="mut" style="margin:0">${pr.length?`Aucun créneau gardé aujourd'hui. ${pr.length} proposition${pr.length>1?'s':''} dans tes plages libres.`:'Rien de prévu aujourd\'hui.'}</p>`:''}
  ${pr.length?`<div class="row" style="margin-top:10px">${pr.map(it=>{const s=S.subjects[it.sid];return`<button class="pc prop" style="${sv(s)}" data-a="prop" data-id="${it.k0}|${it.s}"><b>${it.s.replace(':','h')}</b> ${esc(s?.short||'')} · ${esc(it.lab.slice(0,40))}</button>`}).join('')}</div>`:''}</section>`}
@@ -819,6 +911,7 @@ function restoreFields(k){if(!k.out.length&&!k.focus)return;const m=new Map(k.ou
  if(k.focus&&!userEv){const el=document.getElementById(k.focus);if(el&&el!==document.activeElement)try{el.focus({preventScroll:true})}catch(e){}}}
 function render(force){if(!force&&!userEv&&(busy()||formDirty())){pending=true;return}pending=false;const r=route();const keep=saveFields();
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',r===a.dataset.r||(/^(m|mc|me|md|c)-/.test(r)&&a.dataset.r==='cours')||(a.dataset.r==='plus'&&(MORE.some(([k])=>k===r)||r.startsWith('n-')||r.startsWith('p-')))||(a.dataset.r==='perso'&&r.startsWith('p-'))||(a.dataset.r==='notes'&&r.startsWith('n-'))));
+ main.dataset.sec=(r==='perso'||r.startsWith('p-'))?'perso':/^(m|mc|me|md|c)-/.test(r)?'cours':r.startsWith('n-')?'notes':['cours','taches','planning','notes','cartes','chrono','moyennes','carriere','mails'].includes(r)?r:'accueil';
  main.innerHTML=(r==='perso'||r.startsWith('p-'))?(typeof vPerso==='function'?vPerso(r):'<p class="mut">Section indisponible dans cette version.</p>'):r.startsWith('n-')?vNote(r.slice(2)):r==='notes'?vNotes():r==='cartes'?vCartes():r==='moyennes'?vMoyennes():r==='planning'?vPlanning():r==='cours'?vCours():r.startsWith('m-')?vMatiere(r.slice(2)):r.startsWith('mc-')?vChapList(r.slice(3)):r.startsWith('me-')?vExam(r.slice(3)):r.startsWith('md-')?vDocs(r.slice(3)):r.startsWith('c-')?vChap(...r.slice(2).split('--')):r==='taches'?vTaches():r==='chrono'?vChrono():r==='carriere'?vCarriere():r==='mails'?vMails():vHome();
  if(r==='mails')watchMails();
  if(r.startsWith('n-'))setupNote(r.slice(2));
@@ -854,7 +947,17 @@ async function remind(t,id){if(!mcp||!t.due)return;const d=parseD(t.due);d.setDa
  try{await mcp.callTool('Google Calendar','create_event',{summary:'Rappel : '+t.title+' (pour demain)',startTime:k+'T18:00:00',endTime:k+'T18:15:00',description:'Échéance demain'+(t.sub?' · '+subName(t.sub):'')+' — ajouté depuis MoussHub',overrideReminders:[{method:'popup',minutes:0},{method:'popup',minutes:120}]});
   const cur=S.tasks[id];if(cur)put('tasks',id,{...clone(cur),cal:true});toast('Rappel ajouté à Google Agenda')}catch(e){toast('Rappel non créé ('+(e?.code||'erreur')+')')}}
 document.addEventListener('mousedown',e=>{if(e.target.closest('.ntools button'))e.preventDefault()});
+// menu repliable sur ordinateur : tiroir ouvert par ☰, ou épinglé (mémorisé sur cet appareil)
+const appEl=document.getElementById('app');
+const navOpen=o=>{appEl.classList.toggle('open',o);document.getElementById('navt').setAttribute('aria-expanded',o)};
+try{appEl.classList.toggle('pin',localStorage.getItem('mh-navpin')==='1')}catch(e){}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a="navt"],[data-a="navpin"],#nav a[href^="#"]');if(!b)return;
+ if(b.dataset.a==='navt'){e.preventDefault();navOpen(!appEl.classList.contains('open'))}
+ else if(b.dataset.a==='navpin'){e.preventDefault();const p=!appEl.classList.contains('pin');appEl.classList.toggle('pin',p);navOpen(false);try{localStorage.setItem('mh-navpin',p?'1':'0')}catch(x){}}
+ else navOpen(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&appEl.classList.contains('open'))navOpen(false)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,r=route(),sid=b.dataset.s||rsid(r);
+ if(a==='navt'||a==='navpin')return;
  if(a==='close'){if(b.classList.contains('ov')&&e.target!==b)return;document.getElementById('ov').innerHTML='';if(rev){rev=null;render(true)}return}
  e.preventDefault();
  const ov=document.getElementById('ov');
@@ -1000,7 +1103,7 @@ function newsHTML(){const st=S.meta.settings||{};let h='';
  h+='<div class="grp">Échéances Moodle</div>';
  if(!st.moodleIcs||ui.msEdit)h+=`<p class="mut" style="font-size:14px;margin:4px 0 8px">Sur Moodle : <b>Calendrier</b> → <b>Importer ou exporter des calendriers</b> → <b>Exporter le calendrier</b> → « Tous les événements » + « Récents et 60 prochains jours » → <b>Obtenir l'adresse URL du calendrier</b>, puis colle le lien ici.</p><form class="row" data-f="setms"><input id="ms-url" value="${esc(st.moodleIcs||'')}" placeholder="https://cours.cyu.fr/calendar/export_execute.php?…" style="flex:1;min-width:200px"><button class="btn s">Brancher</button></form>`;
  else{const l=moodle===null?null:moodle.err?moodle:moodle.l.filter(x=>x.d>new Date(Date.now()-864e5)).slice(0,ui.newsAll?10:3);
-  h+=l===null?'<p class="mut">Chargement…</p>':l.err?`<p class="mut">Moodle indisponible (${esc(l.err)}). <button class="btn x" data-a="linkms">Changer le lien</button></p>`:l.length?l.map(x=>`<div class="news">${x.isNew?'<span class="src new">Nouveau</span>':x.chg?'<span class="src chg">Modifié</span>':'<span class="src">Moodle</span>'}<span><b>${esc(x.t)}</b>${x.cat?` <small>· ${esc(x.cat)}</small>`:''}</span><small>${esc(fmtD(x.d,{weekday:'short',day:'numeric',month:'short'}))} ${pad(x.d.getHours())}h${pad(x.d.getMinutes())}</small></div>`).join('')+(ui.newsAll?'<button class="btn x" data-a="linkms" style="margin-top:4px">Changer le lien Moodle</button>':''):'<p class="mut">Aucune échéance Moodle à venir.</p>'}
+  h+=l===null?'<p class="mut">Chargement…</p>':l.err?`<p class="mut">Moodle indisponible (${esc(l.err)}). <button class="btn x" data-a="linkms">Changer le lien</button></p>`:l.length?l.map(x=>`<div class="news">${x.isNew?'<span class="src new">Nouveau</span>':x.chg?'<span class="src chg">Modifié</span>':'<span class="src">Moodle</span>'}<span><b>${esc(x.t)}</b>${x.cat?` <small>· ${esc(x.cat)}</small>`:''}</span><small>${esc(fmtD(x.d,{weekday:'short',day:'numeric',month:'short'}))}${x.allDay?'':` ${pad(x.d.getHours())}h${pad(x.d.getMinutes())}`}</small></div>`).join('')+(ui.newsAll?'<button class="btn x" data-a="linkms" style="margin-top:4px">Changer le lien Moodle</button>':''):'<p class="mut">Aucune échéance Moodle à venir.</p>'}
  const more=(news?.t?.length||0)>3||(moodle?.l?.filter(x=>x.d>new Date(Date.now()-864e5)).length||0)>3;
  if(more||ui.newsAll)h+=`<button class="btn g s" data-a="newsall" style="margin-top:10px">${ui.newsAll?'Voir moins':'Voir plus'}</button>`;
  return h}

@@ -379,7 +379,7 @@ const EXO_RAW=[
  'Pieds un peu plus larges que les hanches, kettlebell devant toi|Recule les hanches et lance la kettlebell entre les jambes, dos plat|Pousse les hanches vers l\'avant pour projeter la kettlebell à hauteur de poitrine|Laisse-la redescendre et enchaîne',
  'Faire un squat au lieu d\'une charnière de hanches|Lever la kettlebell avec les bras|Dos rond',
  'Un bras|Swing à l\'haltère'],
-['burpees','Burpees',['quads','pecs'],['abs','delt_a','calves'],'C',0,
+['burpees','Burpees',['quads'],['pecs','abs','delt_a','calves'],'C',0,
  'Debout, descends en squat et pose les mains au sol|Saute les pieds en arrière en position de pompe|Ramène les pieds vers les mains|Saute en l\'air bras au-dessus de la tête',
  'Dos creux en planche|Réception jambes tendues',
  'Sans pompe ni saut (plus facile)|Avec pompe'],

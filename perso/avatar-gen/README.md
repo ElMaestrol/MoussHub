@@ -11,7 +11,10 @@ Peau, cheveux courts, sourcils et barbe naissante sont peints par programme (pas
 2. `2_reperes.py` : repères du visage (yeux, menton).
 3. `3_masques.py` : masques cheveux, sourcils, cils, barbe, lèvres.
 4. `4_peau.py` : texture de peau (bruit 3D sans coutures, rougeurs, ongles, paumes), rugosité, normales.
+4b. `4b_coutures.py` : bouche les marges claires autour des îlots UV (sinon liseré sous la mâchoire).
 5. `5_zones.py` : zone musculaire de chaque sommet (rangée dans la couleur de sommet : R = zone × 8, V = cheveux).
-6. `6_export.py` : export .glb (≈ 2,7 Mo).
+6. `6_export.py` : export .glb (textures de relief/rugosité réduites à 1024 px).
+7. Compression : `npx gltfpack@1.3.0 -i fig2.glb -o figurine.glb -cc -kn -km -ke -kv -vn 10 -vc 8`
+   (meshopt, ≈ 0,7 Mo au lieu de 2,7 Mo ; l'appli charge le décodeur meshopt de three.js).
 
 Les chemins en tête des scripts pointent vers le dossier de travail utilisé lors de la fabrication : adapte-les.

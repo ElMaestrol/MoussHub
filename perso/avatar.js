@@ -6,7 +6,7 @@ const AV_NAME='MoussHub – figurine.glb';
 const D2R=Math.PI/180;
 const AV_ZL=['','head','face','mouth','neck','traps','pecs','delt_a','delt_l','delt_p','biceps','triceps','forearm','fists','abs','obliques','lats','upback','lowback','glutes','quads','hams','adduct','calves','coeur'];
 const AV={ready:false,loading:false,err:'',missing:false,root:null,body:null,short:null,eyes:null,R:null,lab:null,adj:null,canon:null,rep:{},tint:null,mat:null,
- act:null,lastInt:0,blinkAt:0,blinkT:0,look:0,lookX:0,headTaps:[],smile:.35,bubT:0,talkUntil:0,disco:0,greeted:false,breath:null};
+ act:null,stance:'repos',sw:{repos:1},lastInt:0,blinkAt:0,blinkT:0,look:0,lookX:0,headTaps:[],smile:.45,bubT:0,talkUntil:0,disco:0,greeted:false,breath:null};
 
 /* ---------- squelette : rotations exprimées dans les axes du modèle au repos ---------- */
 function avRig(root){const B={};root.traverse(o=>{if(o.isBone)B[o.name]=o});root.updateMatrixWorld(true);const R={},rq=root.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -24,29 +24,36 @@ const pAdd=(o,b,k)=>{if(!b||!k)return o;for(const n in b){const x=o[n]||(o[n]=[0
 const pMirror=p=>{const o={};for(const n in p){const a=p[n];o[n.replace(/_l$/,'_X').replace(/_r$/,'_l').replace(/_X$/,'_r')]=[a[0],-a[1],-a[2]]}return o};
 const pSym=p=>({...p,...pMirror(p)});
 const pArm=(ax,az,ty,ez)=>({upperarm_l:[ax,0,az],'L:upperarm_l':[0,ty,0],'L:lowerarm_l':[0,0,ez]});
+/* bras complet : clavicule (épaule), bras, rotation, coude, poignet — angles trouvés par un petit solveur (cibles coude / poignet / poing) */
+const pArm2=(c,x)=>({clavicle_l:c,upperarm_l:[x[0],0,x[1]],'L:upperarm_l':[0,x[2],0],'L:lowerarm_l':[0,0,x[3]],hand_l:[x[4],x[5],x[6]]});
+const ARM={repos:[[0,0,-4],[18,-46,-32,-10,24,-4,5]],flex:[[0,0,20],[22,27,4,105,-31,-5,14]],garde:[[0,-10,2],[-25,-48,-121,-153,-16,-1,0]],jab:[[0,-14,2],[-75,-59,7,38,18,13,-2]],
+ salut:[[0,0,8],[0,77,-114,-30,0,0,0]],victoire:[[0,0,15],[-27,90,-3,0,14,20,6]],mains:[[0,0,-4],[17,-29,120,85,-12,-29,-14]],rire:[[0,0,-2],[-10,-36,1,-70,0,0,0]]};
+const A2=k=>pArm2(...ARM[k]);
+// repos : poids du corps sur la jambe gauche, bassin légèrement incliné, épaules relâchées
+const REPOS_BODY={pelvis:[0,0,3],spine_01:[0,0,-2],spine_03:[0,0,-1.5],thigh_l:[2,0,-3],thigh_r:[-4,0,-1],calf_r:[9,0,0],foot_r:[-5,0,0],head:[0,0,1]};
+const GARDE_BODY={spine_02:[7,-5,0],spine_03:[3,-3,0],head:[9,8,0],thigh_l:[-14,0,-2],calf_l:[16,0,0],foot_l:[-2,0,0],thigh_r:[10,0,4],calf_r:[14,0,0],foot_r:[-6,0,0]};
 const POSES={
- repos:pSym({...pArm(18,-48,-27,-10),thigh_l:[0,0,-2]}),
- garde:pSym({...pArm(-29,-46,120,109),hand_l:[0,0,0],thigh_l:[-6,0,-5],calf_l:[10,0,0],spine_02:[4,0,0]}),
- flex:pSym({...pArm(57,41,124,-94),spine_03:[-4,0,0]}),
- salut:{...pSym({...pArm(18,-48,-27,-10),thigh_l:[0,0,-2]}),...pMirror(pArm(0,77,-114,-30)),head:[0,0,-4]},
- victoire:pSym({...pArm(-16,100,25,-2),spine_03:[-6,0,0],head:[-10,0,0]}),
- mains:pSym({...pArm(-14,-29,1,-64),thigh_l:[0,0,-2]}),
- rire:pSym({...pArm(-10,-36,1,-70),spine_02:[12,0,0],head:[8,0,0]})
+ repos:pAdd(pSym(A2('repos')),REPOS_BODY,1),
+ flex:pAdd(pSym(A2('flex')),{spine_03:[-6,0,0],head:[-3,0,0]},1),
+ garde:pAdd(pSym(A2('garde')),GARDE_BODY,1),
+ mains:pAdd(pSym(A2('mains')),{thigh_l:[0,0,-2]},1),
+ rire:pAdd(pSym(A2('rire')),{spine_02:[12,0,0],head:[8,0,0]},1),
+ victoire:pAdd(pSym(A2('victoire')),{spine_03:[-6,0,0],head:[-10,0,0]},1)
 };
-POSES.jab={...POSES.garde,...pArm(-78,-63,-28,-6),spine_02:[4,-14,0]};
-POSES.cross={...POSES.garde,...pMirror(pArm(-78,-63,-28,-6)),spine_02:[4,16,0]};
+POSES.salut={...POSES.repos,...pMirror(A2('salut')),head:[0,0,-4]};
+POSES.jab={...POSES.garde,...A2('jab'),spine_02:[6,-14,0],head:[9,14,0]};
+POSES.cross={...POSES.garde,...pMirror(A2('jab')),spine_02:[6,14,0],head:[9,0,0]};
+const STANCES={repos:{c:.3,m:{}},flex:{c:1,m:{sourire:.75,sourcils:.25}},garde:{c:1,m:{sourire:.08,moue:.35}}};
 
 /* ---------- actions ---------- */
 const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const pulse=(t,a,b)=>sm((t-a)/.12)*(1-sm((t-b)/.14));
 const ACTS={
- salut:{dur:2.8,say:()=>pick(['Salut ! 👋','Coucou !','Hey, content de te voir !']),f:t=>({w:{salut:1},c:{l:.25,r:0},m:{sourire:1,sourcils:.5*pulse(t,.2,1)},x:{'L:lowerarm_r':[0,0,-22*Math.sin(t*11)],hand_r:[0,0,-12*Math.sin(t*11+.6)]}})},
- flex:{dur:3,say:()=>pick(['💪 Regarde-moi ces biceps !','Force et régularité !','On lâche rien 💪']),f:t=>({w:{flex:1},c:{l:1,r:1},m:{sourire:.9},x:{spine_03:[-3*Math.sin(t*6),0,0]}})},
- garde:{dur:3.6,say:()=>pick(['🥊 En garde !','Jab, cross !','Protège ton menton 🥊']),f:t=>({w:{garde:1-pulse(t,1,1.35)-pulse(t,1.7,2.05)-pulse(t,2.4,2.75),jab:pulse(t,1,1.35)+pulse(t,2.4,2.75),cross:pulse(t,1.7,2.05)},c:{l:1,r:1},m:{sourire:.2,moue:.4},y:.012*Math.abs(Math.sin(t*7))})},
- victoire:{dur:2.8,say:()=>pick(['🎉 Victoire !','Yesss ! 🎉','Trop fort !']),fx:1,f:t=>({w:{victoire:1},c:{l:.6,r:.6},m:{sourire:1,bouche:.55,sourcils:.6},y:t<1.8?Math.max(0,Math.sin(t*Math.PI*2.2))*.09:0})},
+ salut:{dur:2.8,say:()=>pick(['Salut !','Coucou !','Content de te voir.']),f:t=>({w:{salut:1},c:{l:.25,r:0},m:{sourire:1,sourcils:.5*pulse(t,.2,1)},x:{'L:lowerarm_r':[0,0,-22*Math.sin(t*11)],hand_r:[0,0,-12*Math.sin(t*11+.6)]}})},
+ victoire:{dur:2.8,say:()=>pick(['Victoire !','Bien joué.','Yes !']),fx:1,f:t=>({w:{victoire:1},c:{l:.6,r:.6},m:{sourire:1,bouche:.55,sourcils:.6},y:t<1.8?Math.max(0,Math.sin(t*Math.PI*2.2))*.09:0})},
  danse:{dur:7,say:()=>'🕺 Tu m\'as trouvé !',fx:1,f:t=>{const s=Math.sin(t*6.3),c2=Math.cos(t*6.3);return{w:{victoire:.5+.5*s,salut:.25-.25*s,repos:.25-.25*s},c:{l:.5,r:.5},m:{sourire:1,bouche:.3+.3*Math.abs(s)},y:Math.abs(Math.sin(t*6.3))*.05,yaw:Math.sin(t*1.6)*35,x:{pelvis:[0,0,8*s],spine_02:[0,0,-6*s],head:[0,0,6*c2]}}}},
- rire:{dur:2.6,say:()=>pick(['Hé, ça chatouille ! 😂','Arrête, j\'suis chatouilleux 😆']),f:t=>({w:{rire:1},c:{l:.3,r:.3},m:{sourire:1,bouche:.4+.4*Math.abs(Math.sin(t*18)),cligne:.6},x:{spine_02:[4*Math.sin(t*20),0,0]}})},
- baille:{dur:3.2,say:()=>'Il est tard… au lit ? 😴',f:t=>({w:{victoire:.75*pulse(t,.3,2.3)},c:{l:.2,r:.2},m:{bouche:pulse(t,.3,2.2),cligne:.8*pulse(t,.4,2.2),sourire:0}})},
+ rire:{dur:2.6,say:()=>pick(['Hé, ça chatouille !','Arrête, je suis chatouilleux !']),f:t=>({w:{rire:1},c:{l:.3,r:.3},m:{sourire:1,bouche:.4+.4*Math.abs(Math.sin(t*18)),cligne:.6},x:{spine_02:[4*Math.sin(t*20),0,0]}})},
+ baille:{dur:3.2,say:()=>'Il est tard… au lit ?',f:t=>({w:{victoire:.75*pulse(t,.3,2.3)},c:{l:.2,r:.2},m:{bouche:pulse(t,.3,2.2),cligne:.8*pulse(t,.4,2.2),sourire:0}})},
  hoche:{dur:1,f:t=>({w:{},m:{sourire:.8},x:{head:[10*Math.sin(t*Math.PI*2)*(1-t),0,0]}})},
  respire:{dur:66,f:t=>{const ph=(t%10)/10,b=ph<.5?sm(ph*2):1-sm((ph-.5)*2);return{w:{mains:1},c:{l:.2,r:.2},m:{sourire:.3,cligne:.55},x:{spine_03:[-5*b,0,0],clavicle_l:[0,0,4*b],clavicle_r:[0,0,-4*b],head:[-4*b,0,0]},breath:b}}}
 };
@@ -54,10 +61,12 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- chargement ---------- */
 async function avFetch(id,meta,label){const key='av:'+id;let buf=null;const c=await idbGet('glb',key);if(c&&c.modified===meta.modified&&c.buf)buf=c.buf;
- if(!buf){const CH=3*1024*1024,u=new Uint8Array(meta.size);let off=0;
-  while(off<meta.size){figMsg(`${label} ${Math.round(off/meta.size*100)} %`,off/meta.size*100);
-   let r,tries=0;for(;;){try{r=(await mcp.callTool('MoussHub','glb_chunk',{id,start:off,len:Math.min(CH,meta.size-off)})).payload;break}catch(e){if(++tries>=3)throw new Error('téléchargement interrompu')}}
-   const part=b64u8(r.b64);if(!part.length)throw new Error('morceau vide');u.set(part,off);off+=part.length}
+ if(!buf){// morceaux de 384 Ko téléchargés 4 par 4 : plus rapide, et la progression avance vraiment
+  const CH=384*1024,u=new Uint8Array(meta.size),parts=[];for(let o=0;o<meta.size;o+=CH)parts.push(o);let done=0,next=0;
+  figMsg(`${label} 0 %`,0);
+  const one=async off=>{let tries=0;for(;;){try{const r=(await mcp.callTool('MoussHub','glb_chunk',{id,start:off,len:Math.min(CH,meta.size-off)})).payload;const part=b64u8(r.b64);if(!part.length)throw new Error('morceau vide');u.set(part,off);return part.length}catch(e){if(++tries>=4)throw new Error('téléchargement interrompu');await new Promise(r=>setTimeout(r,600*tries))}}};
+  const worker=async()=>{while(next<parts.length){const off=parts[next++];done+=await one(off);figMsg(`${label} ${Math.round(done/meta.size*100)} %`,done/meta.size*100)}};
+  await Promise.all([0,1,2,3].map(worker));
   buf=u.buffer;idbPut('glb',key,{modified:meta.modified,buf,name:meta.name});(await idbKeys('glb')).filter(k=>String(k).startsWith('av:')&&k!==key).forEach(k=>idbDel('glb',k))}
  return buf}
 async function avLoad(){if(AV.ready||AV.loading||AV.missing)return;AV.loading=true;AV.err='';
@@ -66,14 +75,18 @@ async function avLoad(){if(AV.ready||AV.loading||AV.missing)return;AV.loading=tr
   if(!meta.id){AV.missing=true;throw new Error('missing')}
   const buf=await avFetch(meta.id,meta,'Arrivée de ta figurine…');
   figMsg('Préparation…',100);await new Promise(r=>setTimeout(r,20));
-  const g=await new Promise((ok,ko)=>new THREE.GLTFLoader().parse(buf,'',ok,ko));
+  const L=new THREE.GLTFLoader();if(window.MeshoptDecoder){await MeshoptDecoder.ready;L.setMeshoptDecoder(MeshoptDecoder)}const g=await new Promise((ok,ko)=>L.parse(buf,'',ok,ko));
   avPrep(g.scene);AV.ready=true;figMsg('');figShowScan();avStyle();figPaint();AV.lastInt=performance.now();avLoop();
   setTimeout(avGreet,500)}
  catch(e){if(!AV.missing)AV.err='Figurine non chargée : '+(e&&e.message||e);figMsg('');if(!FG.sil)figBuildSil();figShowScan()}
  finally{AV.loading=false;if(typeof render==='function')render()}}
-function avPrep(model){const root=new THREE.Group();root.add(model);
+function avPrep(model){const root=new THREE.Group();root.add(model);const ms=[];
  model.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const m=o.material;m.vertexColors=false;
-  if(/corps/.test(o.name))AV.body=o;else if(/short/.test(o.name))AV.short=o;else AV.eyes=o});
+  ms.push(o)});
+ // le corps porte les zones (couleur de sommet) ; ensuite le short, puis les yeux (le plus petit)
+ AV.body=ms.find(o=>/corps/.test(o.name))||ms.find(o=>o.geometry.attributes.color)||ms[0];
+ const rest=ms.filter(o=>o!==AV.body).sort((a,b)=>b.geometry.attributes.position.count-a.geometry.attributes.position.count);
+ AV.short=ms.find(o=>/short/.test(o.name))||rest[0]||null;AV.eyes=rest.find(o=>o!==AV.short)||null;
  const b=AV.body,g=b.geometry,ca=g.attributes.color,n=g.attributes.position.count;
  // zones : index rangé dans la couleur de sommet (R × 8)
  AV.lab=new Uint8Array(n);const hm=new Float32Array(n);for(let i=0;i<n;i++){AV.lab[i]=ca?Math.round(ca.getX(i)*255/8):0;hm[i]=ca?Math.min(1,Math.max(0,(ca.getY(i)-.15)/.7)):0}if(ca)g.deleteAttribute('color');g.setAttribute('hairm',new THREE.BufferAttribute(hm,1));
@@ -86,7 +99,7 @@ function avPrep(model){const root=new THREE.Group();root.add(model);
  const sum={};for(let i=0;i<n;i++){const z=AV.lab[i];if(!z)continue;const s=sum[z]||(sum[z]=[0,0,0,0]);s[0]+=P.getX(i);s[1]+=P.getY(i);s[2]+=P.getZ(i);s[3]++}
  for(const z in sum){const s=sum[z],c=[s[0]/s[3],s[1]/s[3],s[2]/s[3]];let best=-1,bd=1e9;for(let i=0;i<n;i++)if(AV.lab[i]==z){const d=(P.getX(i)-c[0])**2+(P.getY(i)-c[1])**2+(P.getZ(i)-c[2])**2+(P.getZ(i)<0?.002:0);if(d<bd){bd=d;best=i}}AV.rep[AV_ZL[z]]=best}
  AV.tint=new THREE.BufferAttribute(new Float32Array(n*4),4);g.setAttribute('tint',AV.tint);
- const m=b.material;m.metalness=0;m.envMapIntensity=.55;AV.mat=m;
+ const m=b.material;m.metalness=0;m.envMapIntensity=.32;AV.mat=m;
  m.userData.u={uSkin:{value:new THREE.Vector3(1,1,1)},uHair:{value:new THREE.Vector3(1,1,1)},uShave:{value:0}};
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,m.userData.u);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 tint;\nattribute float hairm;\nvarying vec4 vTint;\nvarying float vHair;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTint=tint;vHair=hairm;');
@@ -113,7 +126,14 @@ function avStyle(){if(!AV.ready)return;const cfg=figCfg(),u=AV.mat.userData.u,ba
 function avMorph(k,v){const set=o=>{if(o&&o.morphTargetDictionary&&o.morphTargetDictionary[k]!=null)o.morphTargetInfluences[o.morphTargetDictionary[k]]=v};set(AV.body);set(AV.short)}
 
 /* ---------- animation ---------- */
-function avPose(now){const R=AV.R;if(!R)return;const t=now/1000,W={repos:1};let C={l:.25,r:.25},M={sourire:AV.smile,bouche:0,cligne:0,sourcils:0,moue:0},X={},y=0,yaw=0;
+function avPose(now){const R=AV.R;if(!R)return;const t=now/1000,dt=Math.min(.1,(now-(AV.lastPose||now))/1000);AV.lastPose=now;
+ // transition douce vers la posture choisie (repos, flex, garde)
+ const sw=AV.sw,tg=AV.stance,rate=1-Math.exp(-dt*5);for(const k in STANCES){const v=(sw[k]||0)+((k===tg?1:0)-(sw[k]||0))*rate;if(v<.001&&k!==tg)delete sw[k];else sw[k]=v}
+ const W={...sw};let cs=0;for(const k in sw)cs+=STANCES[k].c*sw[k];let C={l:cs,r:cs},M={sourire:AV.smile,bouche:0,cligne:0,sourcils:0,moue:0},X={},y=0,yaw=0;
+ for(const k in sw)for(const mk in STANCES[k].m)M[mk]=M[mk]*(1-sw[k])+STANCES[k].m[mk]*sw[k];
+ // garde vivante : petit rebond, jab puis cross de temps en temps
+ const gw=sw.garde||0;if(gw>.01&&!AV.act){const ph=t%4.2,j=pulse(ph,1.2,1.45),c2=pulse(ph,1.75,2.05);W.garde=gw*(1-j-c2);W.jab=gw*j;W.cross=gw*c2;y-=.018*gw;y+=.007*gw*Math.abs(Math.sin(t*4.8))}
+ const fw=sw.flex||0;if(fw>.01)pAdd(X,{spine_03:[-1.5*Math.sin(t*1.7),0,0]},fw);
  // respiration et petits mouvements naturels
  const br=Math.sin(t*2*Math.PI/4.4);pAdd(X,{spine_03:[-1.4*br,0,0],clavicle_l:[0,0,.8*br],clavicle_r:[0,0,-.8*br],pelvis:[0,0,1.1*Math.sin(t*.45)],spine_01:[0,0,-.9*Math.sin(t*.45)],head:[1.2*Math.sin(t*.7),0,.8*Math.sin(t*.33)]},1);
  // la tête suit l'appareil photo (donc toi)
@@ -125,17 +145,20 @@ function avPose(now){const R=AV.R;if(!R)return;const t=now/1000,W={repos:1};let 
  if(now<AV.talkUntil)M.bouche=.25+.25*Math.sin(t*22)*Math.sin(t*7.3);
  let br2=null;
  if(AV.act){const a=AV.act,lt=(now-a.t0)/1000;if(lt>=a.dur){AV.act=null;if(a.done)a.done()}else{const k=Math.min(sm(lt/.35),sm((a.dur-lt)/.4)),r=a.f(lt);
-   W.repos=1-k;for(const p in r.w){W[p]=(W[p]||0)+r.w[p]*k}C={l:C.l+((r.c||{}).l??C.l)*k-C.l*k,r:C.r+((r.c||{}).r??C.r)*k-C.r*k};
+   for(const p in W)W[p]*=1-k;for(const p in r.w){W[p]=(W[p]||0)+r.w[p]*k}C={l:C.l+((r.c||{}).l??C.l)*k-C.l*k,r:C.r+((r.c||{}).r??C.r)*k-C.r*k};
    for(const mk in r.m||{})M[mk]=M[mk]*(1-k)+r.m[mk]*k;pAdd(X,r.x,k);y=(r.y||0)*k;yaw=(r.yaw||0)*k;if(r.breath!=null)br2=r.breath}}
  const P={};for(const p in W)pAdd(P,POSES[p],W[p]);pAdd(P,X,1);avApply(R,P,C);
  for(const mk in M)avMorph(mk,Math.max(0,Math.min(1,M[mk]||0)));
- AV.model.position.y=y;AV.model.rotation.y=yaw*D2R;AV.breath=br2}
+ AV.model.position.y=y;AV.root.position.y=0;AV.model.rotation.y=yaw*D2R;AV.breath=br2}
 function avLoop(){if(AV.raf)return;let last=0;const step=now=>{AV.raf=0;if(!AV.ready)return;
   const idle=!AV.act&&now-AV.lastInt>45000,vis=FG.vis&&FG.canvas&&FG.canvas.isConnected&&!document.hidden&&FG.mode!=='scan';
   if(vis&&!idle&&now-last>(IS_MOB?33:16)){last=now;avPose(now);avBreathUI();figDrawNow()}
   AV.raf=requestAnimationFrame(step)};AV.raf=requestAnimationFrame(step)}
 function avWake(){AV.lastInt=performance.now()}
-function avDo(k,opt={}){if(!AV.ready)return false;const a=ACTS[k];if(!a)return false;avWake();
+const STANCE_SAY={flex:['Force et régularité.','Ça paie, les séances !','On lâche rien.'],garde:['En garde.','Menton rentré, mains hautes.','Jab, cross.'],repos:[]};
+function avStance(k,quiet){if(!AV.ready||!STANCES[k])return false;avWake();if(AV.act&&AV.act.k==='respire')avBreathEnd();if(AV.act&&AV.act.k!=='hoche')AV.act=null;AV.stance=k;if(!quiet&&STANCE_SAY[k].length)avSay(pick(STANCE_SAY[k]));
+ document.querySelectorAll('.figact [data-a="pact"]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));return true}
+function avDo(k,opt={}){if(STANCES[k])return avStance(k,opt.quiet);if(!AV.ready)return false;const a=ACTS[k];if(!a)return false;avWake();
  if(AV.act&&AV.act.k==='respire'&&k!=='respire')avBreathEnd();
  AV.act={k,t0:performance.now(),dur:opt.dur||a.dur,f:a.f,done:opt.done};if(a.say&&!opt.quiet)avSay(a.say());if(a.fx)confetti(document.getElementById('fig-host'),70);return true}
 function avSay(t,ms){const el=document.getElementById('fig-bub');if(!el)return;el.textContent=t;el.hidden=false;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
@@ -143,12 +166,12 @@ function avSay(t,ms){const el=document.getElementById('fig-bub');if(!el)return;e
  if(pm().voice&&'speechSynthesis'in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,''));u.lang='fr-FR';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}}
 function avGreet(){if(AV.greeted||!AV.ready)return;AV.greeted=true;const h=new Date().getHours();
  if(h>=23||h<5){avDo('baille');return}
- const msg=h<11?'Bonjour ! Belle journée qui commence ☀️':h<14?'Salut ! Bon appétit 🍽️':h<18?'Hey ! On avance bien aujourd\'hui ?':'Bonsoir ! Fier de ta journée ? 🌙';
+ const msg=h<11?'Bonjour !':h<14?'Salut, bon appétit !':h<18?'Salut ! Ça avance aujourd\'hui ?':'Bonsoir !';
  const q=typeof questsToday==='function'?questsToday():[],left=q.filter(x=>!x.done);
- avDo('salut',{quiet:true});avSay(left.length?msg+' Encore '+left.length+' quête'+(left.length>1?'s':'')+' aujourd\'hui.':msg+' Toutes tes quêtes sont faites 🎉')}
+ avDo('salut',{quiet:true});avSay(left.length?msg+' '+left.length+' chose'+(left.length>1?'s':'')+' au programme aujourd\'hui.':msg+' Tout est fait pour aujourd\'hui.')}
 /* respiration guidée (cohérence cardiaque 5 s / 5 s, 6 cycles) */
 function avBreath(){if(AV.act&&AV.act.k==='respire'){AV.act=null;avBreathEnd();return}
- avDo('respire',{done:()=>{avBreathEnd();avSay('Bravo, une minute de calme 🌿');if(typeof breathDone==='function')breathDone()}});const el=document.getElementById('fig-breath');if(el)el.hidden=false;}
+ avDo('respire',{done:()=>{avBreathEnd();avSay('Bravo, une minute de calme.');if(typeof breathDone==='function')breathDone()}});const el=document.getElementById('fig-breath');if(el)el.hidden=false;}
 function avBreathEnd(){const el=document.getElementById('fig-breath');if(el)el.hidden=true}
 function avBreathUI(){const el=document.getElementById('fig-breath');if(!el||el.hidden)return;const b=AV.breath;if(b==null){el.hidden=true;return}
  const a=AV.act,lt=a?(performance.now()-a.t0)/1000:0,ph=(lt%10)/10;el.querySelector('i').style.transform=`scale(${.55+.45*b})`;el.querySelector('b').textContent=ph<.5?'Inspire…':'Expire…';el.querySelector('small').textContent=Math.max(0,Math.ceil(a.dur-lt))+' s'}
@@ -174,6 +197,6 @@ function confetti(host,n=80){host=host||document.body;const cv=document.createEl
 
 /* ---------- ciel selon l'heure ---------- */
 function skyNow(){const h=new Date().getHours()+new Date().getMinutes()/60;return h>=21.5||h<5.5?'nuit':h<9?'matin':h<17.5?'jour':'soir'}
-const SKY={matin:{hs:'#ffe6d5',hg:'#c9b8a6',k:'#ffe2c4',ki:1.35,ex:1.05},jour:{hs:'#e8f4ff',hg:'#b8b0a0',k:'#fff6e8',ki:1.45,ex:1.05},soir:{hs:'#ffd6c0',hg:'#a89080',k:'#ffc58f',ki:1.3,ex:1.05},nuit:{hs:'#aebcff',hg:'#4a4560',k:'#dfe6ff',ki:1.15,ex:1.1}};
+const SKY={matin:{hs:'#fff1e4',hg:'#8a7a6c',k:'#ffe9d2',ki:2.1,ex:1},jour:{hs:'#f4f6fa',hg:'#857c72',k:'#fff7ee',ki:2.2,ex:1},soir:{hs:'#ffe6d2',hg:'#7d6a5c',k:'#ffd2a6',ki:2,ex:1},nuit:{hs:'#c9cfe6',hg:'#40404a',k:'#e8ecff',ki:1.8,ex:1.05}};
 function figSky(){if(!FG.r)return;const s=SKY[(typeof ui!=='undefined'&&ui.skyOv)||skyNow()],L=FG.L;if(!L)return;L.hemi.color.set(s.hs);L.hemi.groundColor.set(s.hg);L.key.color.set(s.k);L.key.intensity=s.ki;FG.r.toneMappingExposure=s.ex;
  if(AV.disco>performance.now()){const c=new THREE.Color().setHSL((performance.now()/900)%1,.8,.6);L.hemi.color.copy(c);L.rim.color.copy(c)}else L.rim.color.set('#cfe0ff')}

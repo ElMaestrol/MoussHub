@@ -2,12 +2,12 @@
 /* Three.js r147 (UMD), chargé à la demande. Rendu « à la demande » : une image n'est calculée
    que si quelque chose change, et jamais quand la figurine n'est pas visible. */
 const TJS='https://cdn.jsdelivr.net/npm/three@0.147.0/';
-const TJS_FILES=['build/three.min.js','examples/js/controls/OrbitControls.js','examples/js/loaders/GLTFLoader.js','examples/js/environments/RoomEnvironment.js'];
+const TJS_FILES=['build/three.min.js','examples/js/controls/OrbitControls.js','examples/js/loaders/GLTFLoader.js','examples/js/environments/RoomEnvironment.js','examples/js/libs/meshopt_decoder.js'];
 const IS_MOB=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const GLB_MAX_MB=80,GLB_ADV_MB=20;
 let tjsP=null;
 function loadScript(u){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.async=false;s.onload=ok;s.onerror=()=>ko(new Error('script'));document.head.append(s)})}
-function figLib(){if(tjsP)return tjsP;tjsP=(async()=>{if(!window.THREE){await loadScript(TJS+TJS_FILES[0])}for(const f of TJS_FILES.slice(1)){const k=f.split('/').pop().replace('.js','');if(!THREE[k])await loadScript(TJS+f)}return true})().catch(e=>{tjsP=null;throw e});return tjsP}
+function figLib(){if(tjsP)return tjsP;tjsP=(async()=>{if(!window.THREE){await loadScript(TJS+TJS_FILES[0])}for(const f of TJS_FILES.slice(1)){const k=f.split('/').pop().replace('.js','');if(k==='meshopt_decoder'?!window.MeshoptDecoder:!THREE[k])await loadScript(TJS+f)}return true})().catch(e=>{tjsP=null;throw e});return tjsP}
 let _hasGL=null;
 function hasWebGL(){if(_hasGL!==null)return _hasGL;try{const c=document.createElement('canvas'),g=window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl'));_hasGL=!!g;if(g){const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}catch(e){_hasGL=false}return _hasGL}
 
@@ -68,16 +68,16 @@ function figInit(){if(FG.r)return true;if(!window.THREE||!THREE.OrbitControls)re
   const r=new THREE.WebGLRenderer({canvas:c,antialias:!IS_MOB||devicePixelRatio<3,alpha:true,powerPreference:'default'});
   r.setPixelRatio(Math.min(devicePixelRatio||1,IS_MOB?1.6:2));r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.setClearColor(0,0);
   const sc=new THREE.Scene();
-  if(THREE.RoomEnvironment){try{const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;pm.dispose()}catch(e){}}
-  const hemi=new THREE.HemisphereLight(0xe8f4ff,0xb8b0a0,.75);sc.add(hemi);
-  const k=new THREE.DirectionalLight(0xfff6e8,1.45);k.position.set(1.4,3,2.4);sc.add(k);
-  const fill=new THREE.DirectionalLight(0xdde8ff,.35);fill.position.set(-2,1.4,1.2);sc.add(fill);
-  const rim=new THREE.DirectionalLight(0xcfe0ff,.9);rim.position.set(-1.2,2.4,-2.6);sc.add(rim);FG.L={hemi,key:k,rim};
-  // socle arrondi + ombre douce
-  const pod=new THREE.Group();const top=new THREE.Mesh(new THREE.CylinderGeometry(.62,.66,.07,72),new THREE.MeshStandardMaterial({color:'#fbf7ef',roughness:.55}));top.position.y=-.035;pod.add(top);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(.645,.012,10,96),new THREE.MeshStandardMaterial({color:'#ffc58f',emissive:'#ff9f5a',emissiveIntensity:.35,roughness:.4}));ring.rotation.x=Math.PI/2;ring.position.y=-.002;pod.add(ring);FG.ring=ring;
-  const g=document.createElement('canvas');g.width=g.height=128;const gx=g.getContext('2d'),gr=gx.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'#fff');gr.addColorStop(.55,'#777');gr.addColorStop(1,'#000');gx.fillStyle=gr;gx.fillRect(0,0,128,128);
-  const sh=new THREE.Mesh(new THREE.PlaneGeometry(.95,.95),new THREE.MeshBasicMaterial({color:'#4a3a30',alphaMap:new THREE.CanvasTexture(g),transparent:true,opacity:.32,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;pod.add(sh);sc.add(pod);
+  if(THREE.RoomEnvironment){try{const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;FG.envI=.35;pm.dispose()}catch(e){}}
+  // éclairage de studio photo : lumière principale latérale (modelé des muscles), contre-jour, peu d'ambiance
+  const hemi=new THREE.HemisphereLight(0xf4f6fa,0x857c72,.42);sc.add(hemi);
+  const k=new THREE.DirectionalLight(0xfff7ee,2.2);k.position.set(2.2,3.1,2.2);sc.add(k);
+  const fill=new THREE.DirectionalLight(0xe6eeff,.28);fill.position.set(-2.4,1.2,1.6);sc.add(fill);
+  const rim=new THREE.DirectionalLight(0xffffff,1.1);rim.position.set(-1.4,2.6,-2.6);sc.add(rim);FG.L={hemi,key:k,rim};
+  // ombre de contact au sol (pas de socle)
+  const pod=new THREE.Group();
+  const g=document.createElement('canvas');g.width=g.height=128;const gx=g.getContext('2d'),gr=gx.createRadialGradient(64,64,2,64,64,62);gr.addColorStop(0,'#fff');gr.addColorStop(.35,'#aaa');gr.addColorStop(1,'#000');gx.fillStyle=gr;gx.fillRect(0,0,128,128);
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.8),new THREE.MeshBasicMaterial({color:'#2a211b',alphaMap:new THREE.CanvasTexture(g),transparent:true,opacity:.42,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;pod.add(sh);sc.add(pod);FG.pod=pod;
   const cam=new THREE.PerspectiveCamera(30,1,.05,50);cam.position.set(0,1.0,4.6);
   const ctl=new THREE.OrbitControls(cam,c);ctl.target.set(0,.8,0);ctl.enablePan=false;ctl.enableDamping=false;ctl.rotateSpeed=.85;ctl.zoomSpeed=.9;ctl.minDistance=.7;ctl.maxDistance=7;ctl.minPolarAngle=.25;ctl.maxPolarAngle=Math.PI/2+.12;ctl.update();
   ctl.addEventListener('change',()=>{figReq();if(typeof avWake==='function')avWake()});

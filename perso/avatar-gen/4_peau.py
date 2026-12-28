@@ -36,7 +36,7 @@ red+=tex('mpfb_ears.jpg')*.5
 for kz in (.5,):red+=np.exp(-(((np.abs(x)-.1)/.05)**2+((z-kz)/.04)**2))*np.clip(-Nn[...,1],0,1)*.4
 redc=lin([176,82,72]);col=col*(1-.35*red[...,None])+redc*(.35*red[...,None])
 # paumes et plantes plus claires
-palm=ss(.2,.7,np.abs(x))*(z<1.2)*(z>.6)*ss(.2,.8,-(Nn[...,0]*np.sign(x)))
+palm=ss(.5,.58,np.abs(x))*(z<1.2)*(z>.6)*ss(.2,.8,-(Nn[...,0]*np.sign(x)))
 sole=(z<.03)*ss(.3,.8,-Nn[...,2])
 lt=np.clip(palm+sole,0,1)[...,None];col=col*(1-.5*lt)+lin([188,140,112])*(.5*lt)
 # lèvres

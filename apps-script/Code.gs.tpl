@@ -335,6 +335,16 @@ function driveList(query) {
 }
 
 /* Calendrier Moodle (lien d'export iCal de cours.cyu.fr) */
+// Météo de secours (si l'appareil ne peut pas joindre Open-Meteo directement)
+function weather(lat, lon) {
+  lat = Number(lat); lon = Number(lon);
+  if (!isFinite(lat) || !isFinite(lon)) throw new Error('position invalide');
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=4&timezone=Europe%2FParis';
+  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('météo ' + res.getResponseCode());
+  return res.getContentText();
+}
+
 function moodleEvents(url) {
   if (!/^https:\/\/[^\/]*cyu\.fr\//.test(String(url || ''))) throw new Error('lien Moodle invalide');
   const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
@@ -347,12 +357,15 @@ function moodleEvents(url) {
     const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z?))?/.exec(get('DTSTART'));
     if (!m) return;
     // heure UTC (« Z »), sinon heure locale du fuseau indiqué (TZID) ou de Paris, quel que soit le fuseau du script
-    const tz = (/^DTSTART;[^:\r\n]*TZID=("?)([^;:"\r\n]+)\1/m.exec(b) || [])[2] || 'Europe/Paris';
+    // Un nom de fuseau inconnu (ex. « Romance Standard Time ») serait lu comme GMT : on ne garde que les noms du type Europe/Paris
+    let tz = (/^DTSTART;[^:\r\n]*TZID=("?)([^;:"\r\n]+)\1/m.exec(b) || [])[2] || '';
+    if (!/^(Europe|America|Africa|Asia|Atlantic|Indian|Pacific|Australia|Antarctica)\/[A-Za-z_+\-]+$|^UTC$|^GMT$/.test(tz.trim())) tz = 'Europe/Paris';
+    const allDay = !m[4];
     let d;
     if (m[7]) d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]));
     else { try { d = Utilities.parseDate(m[1] + '-' + m[2] + '-' + m[3] + ' ' + (m[4] || '00') + ':' + (m[5] || '00'), tz, 'yyyy-MM-dd HH:mm'); } catch (e) { d = Utilities.parseDate(m[1] + '-' + m[2] + '-' + m[3] + ' ' + (m[4] || '00') + ':' + (m[5] || '00'), 'Europe/Paris', 'yyyy-MM-dd HH:mm'); } }
     if (d.getTime() < now - 2 * 864e5 || d.getTime() > now + 90 * 864e5) return;
-    out.push({ uid: get('UID'), t: unesc(get('SUMMARY')), cat: unesc(get('CATEGORIES')), start: d.toISOString() });
+    out.push({ uid: get('UID'), t: unesc(get('SUMMARY')), cat: unesc(get('CATEGORIES')), start: d.toISOString(), allDay: allDay });
   });
   out.sort((a, b) => a.start.localeCompare(b.start));
   return JSON.stringify({ events: out.slice(0, 80) });

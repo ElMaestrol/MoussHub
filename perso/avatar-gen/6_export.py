@@ -8,7 +8,7 @@ def img(f,non_color=False):
     t=N.new('ShaderNodeTexImage');t.image=bpy.data.images.load(G+f);t.image.colorspace_settings.name='Non-Color' if non_color else 'sRGB';return t
 c=img('skin.jpg');L.new(c.outputs[0],p.inputs['Base Color'])
 o=img('orm.jpg',True);sep=N.new('ShaderNodeSeparateColor');L.new(o.outputs[0],sep.inputs[0]);L.new(sep.outputs['Green'],p.inputs['Roughness'])
-nm=img('nrm.jpg',True);nn=N.new('ShaderNodeNormalMap');nn.inputs['Strength'].default_value=0.35;L.new(nm.outputs[0],nn.inputs['Color']);L.new(nn.outputs[0],p.inputs['Normal'])
+nm=img('nrm.jpg',True);nm.image.scale(1024,1024);o.image.scale(1024,1024);nn=N.new('ShaderNodeNormalMap');nn.inputs['Strength'].default_value=0.35;L.new(nm.outputs[0],nn.inputs['Color']);L.new(nn.outputs[0],p.inputs['Normal'])
 # AO glTF : groupe « glTF Material Output » optionnel ; on garde l'AO cuite dans l'albédo
 ey=bpy.data.materials['yeux'];en=ey.node_tree.nodes;ep=en['Principled BSDF']
 et=en.new('ShaderNodeTexImage');et.image=bpy.data.images.load(G+'eye.jpg');ey.node_tree.links.new(et.outputs[0],ep.inputs['Base Color'])
