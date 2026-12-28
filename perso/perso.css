@@ -308,3 +308,19 @@ main[data-sec=perso]::before{display:none}
 .wkb{height:7px;border-radius:7px;background:rgba(120,110,130,.16);overflow:hidden}.wkb i{display:block;height:100%;border-radius:7px}
 .wkr b{font-size:13px;white-space:nowrap}
 .wkf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(120,110,130,.18);font-size:13px}
+
+/* ---------- mini-figurine de l'Accueil ---------- */
+.hhead{display:flex;align-items:center;gap:14px;min-width:0}
+.hfig{position:relative;flex:none;width:80px;height:116px;margin:-14px 0 -10px -6px;cursor:pointer;border-radius:20px;outline-offset:4px;
+ background:radial-gradient(46% 11% at 50% 93%,rgba(30,22,14,.22),transparent 72%)}
+.hfig::before{content:"";position:absolute;left:12%;right:12%;bottom:3px;height:12px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c-perso) 32%,transparent),transparent);opacity:.8}
+.hfig-host{position:absolute;inset:-8px -22px 0;pointer-events:auto}
+.hfig-host .figcv{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+.hfig-host .figlab{display:none}
+.hfig:not(.on) .hfig-host{opacity:0}
+.hfig:not(.on)::after{content:"";position:absolute;left:50%;top:12px;width:24px;height:84px;transform:translateX(-50%);border-radius:12px 12px 8px 8px;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--tx,#888) 18%,transparent),color-mix(in srgb,var(--tx,#888) 8%,transparent));animation:hfpulse 1.6s ease-in-out infinite}
+@keyframes hfpulse{50%{opacity:.45}}
+.hfig.on .hfig-host{animation:hfin .5s ease both}@keyframes hfin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hfig:hover::before{opacity:1}
+@media (max-width:600px){.hfig{width:62px;height:94px;margin:-10px 0 -8px -4px}.hfig-host{inset:-6px -16px 0}}

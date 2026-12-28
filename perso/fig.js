@@ -86,14 +86,16 @@ function figInit(){if(FG.r)return true;if(!window.THREE||!THREE.OrbitControls)re
   c.addEventListener('pointerdown',figDown);c.addEventListener('pointerup',figUp);c.addEventListener('pointercancel',()=>clearTimeout(FG.lp));c.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-FG.downX,e.clientY-FG.downY)>8)clearTimeout(FG.lp)});
   c.addEventListener('webglcontextlost',e=>{e.preventDefault();clearTimeout(FG.lostT);FG.lostT=setTimeout(()=>{FG.lost=true;FG.err='Le rendu 3D a été interrompu par le navigateur (mémoire).';render()},4000)});c.addEventListener('webglcontextrestored',()=>{clearTimeout(FG.lostT);figReq()});
   const lab=document.createElement('div');lab.className='figlab';
-  Object.assign(FG,{ok:true,r,scene:sc,cam,ctl,canvas:c,lab});figSky();
+  Object.assign(FG,{ok:true,r,scene:sc,cam,ctl,canvas:c,lab});
+  if(typeof roomBuild==='function'&&!figEco())try{roomBuild(sc,FG.lvl||0)}catch(e){console.warn('chambre',e)}
+  figSky();
   new ResizeObserver(()=>figSize()).observe(c);
   if('IntersectionObserver'in window)new IntersectionObserver(es=>{FG.vis=es.some(e=>e.isIntersecting);if(FG.vis)figReq()}).observe(c);else FG.vis=true;
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){figSky();figReq()}});
   return true}catch(e){FG.err='WebGL indisponible ('+(e.message||e)+')';return false}}
 /* zoom : molette (ordinateur), boutons + / −, pincement (géré par OrbitControls) */
 function figZoom(f){if(!FG.r)return;const t=FG.ctl.target,d=FG.cam.position.clone().sub(t),L=Math.max(FG.ctl.minDistance,Math.min(FG.ctl.maxDistance,d.length()*f));FG.cam.position.copy(t).add(d.setLength(L));FG.ctl.update();figReq();if(typeof avWake==='function')avWake()}
-function figWheel(e){if(!FG.r||e.ctrlKey&&!e.deltaY)return;e.preventDefault();e.stopPropagation();const dy=e.deltaMode===1?e.deltaY*33:e.deltaMode===2?e.deltaY*400:e.deltaY;figZoom(Math.pow(1.0018,Math.max(-300,Math.min(300,dy))))}
+function figWheel(e){if(!FG.r||FG.mini||e.ctrlKey&&!e.deltaY)return;e.preventDefault();e.stopPropagation();const dy=e.deltaMode===1?e.deltaY*33:e.deltaMode===2?e.deltaY*400:e.deltaY;figZoom(Math.pow(1.0018,Math.max(-300,Math.min(300,dy))))}
 function figSize(){if(!FG.r||!FG.canvas.isConnected)return;const w=FG.canvas.clientWidth,h=FG.canvas.clientHeight;if(!w||!h)return;FG.r.setPixelRatio(figPR(w*h));FG.r.setSize(w,h,false);FG.cam.aspect=w/h;FG.cam.updateProjectionMatrix();figReq()}
 /* ---------- régulateur : la 3D ne doit jamais bloquer l'appli ----------
  niveau 0 : normal · 1 : résolution réduite, 30 img/s · 2 : basse résolution, 15 img/s, s'endort vite · 3 : image fixe (redessinée seulement si on y touche)
@@ -112,7 +114,13 @@ function figReq(){if(FG.raf||!FG.r)return;FG.raf=requestAnimationFrame(figDraw)}
 function figDraw(){FG.raf=0;if(!FG.r||!FG.canvas.isConnected||document.hidden||!FG.vis)return;figDrawNow()}
 function figDrawNow(){if(typeof figSky==='function'&&AV.disco)figSky();
  if(FG.anim){const a=FG.anim,t=Math.min(1,(performance.now()-a.t0)/a.d),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;FG.cam.position.lerpVectors(a.p0,a.p1,e);FG.ctl.target.lerpVectors(a.q0,a.q1,e);FG.ctl.update();if(t<1)figReq();else FG.anim=null}
- if(FG.anim)figReq();FG.r.render(FG.scene,FG.cam);figLabel()}
+ if(FG.anim)figReq();if(typeof roomCull==='function')roomCull(FG.cam);FG.r.render(FG.scene,FG.cam);figLabel()}
+function figMini(on){if(!FG.ok||!!FG.mini===on)return;FG.mini=on;const c=FG.ctl,cv=FG.canvas;
+ if(on){FG.saveCam={p:FG.cam.position.clone(),t:c.target.clone()};FG.anim=null;Object.assign(c,{enableZoom:false,minAzimuthAngle:-.85,maxAzimuthAngle:.85,minPolarAngle:1.3,maxPolarAngle:1.72,rotateSpeed:.55});
+  c.target.set(0,.9,0);FG.cam.position.set(0,1.02,4.15);cv.style.touchAction='pan-y';FG.sel='';if(FG.lab)FG.lab.hidden=true}
+ else{Object.assign(c,{enableZoom:true,minAzimuthAngle:-Infinity,maxAzimuthAngle:Infinity,minPolarAngle:.25,maxPolarAngle:Math.PI/2+.12,rotateSpeed:.85});
+  if(FG.saveCam){FG.cam.position.copy(FG.saveCam.p);c.target.copy(FG.saveCam.t)}cv.style.touchAction=''}
+ if(typeof RM!=='undefined'&&RM.g)RM.g.visible=!on;c.update();figReq()}
 function figMount(host){if(!host)return;FG.host=host;if(!FG.canvas.isConnected||FG.canvas.parentNode!==host){host.prepend(FG.canvas);host.append(FG.lab)}if(!host.dataset.wh){host.dataset.wh=1;host.addEventListener('wheel',figWheel,{passive:false,capture:true})}FG.vis=true;requestAnimationFrame(()=>{figSize();figReq()})}
 
 /* ---------- matériaux et construction de la silhouette ---------- */
@@ -217,6 +225,7 @@ const vol=o=>o.scale.x*o.scale.y*o.scale.z;
 function figDown(e){FG.downX=e.clientX;FG.downY=e.clientY;FG.downT=performance.now();clearTimeout(FG.lp);
  if(AV.ready&&FG.mode!=='scan'&&!FG.cal)FG.lp=setTimeout(()=>{const h=avPick({clientX:FG.downX,clientY:FG.downY});if(h&&!h.none){FG.lpDone=true;avDo('rire')}},650)}
 function figUp(e){clearTimeout(FG.lp);if(FG.lpDone){FG.lpDone=false;return}if(Math.hypot(e.clientX-FG.downX,e.clientY-FG.downY)>8||performance.now()-FG.downT>450)return;
+ if(FG.mini){location.hash='#perso';return}
  if(FG.cal){figCalPlace(e);return}
  const now=performance.now(),dbl=now-FG.tapT<330&&Math.hypot(e.clientX-FG.tapX,e.clientY-FG.tapY)<30;FG.tapT=dbl?0:now;FG.tapX=e.clientX;FG.tapY=e.clientY;
  if(AV.ready&&FG.mode!=='scan'){avWake();const h=avPick(e);

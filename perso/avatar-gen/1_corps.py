@@ -6,7 +6,7 @@ def imp(p,k):
         if m.endswith(p): return getattr(importlib.import_module(m),k)
 HS=imp("mpfb.services.humanservice","HumanService");TS=imp("mpfb.services.targetservice","TargetService")
 HOP=imp("mpfb.entities.objectproperties","HumanObjectProperties")
-OUT=sys.argv[-1] if sys.argv[-1].endswith('.glb') else '/tmp/claude-0/s/511955893361/scratchpad/gen/fig.glb'
+OUT=sys.argv[-1] if sys.argv[-1].endswith('.glb') else '/tmp/claude-0/s/511955893361/scratchpad/gen2/fig.glb'
 BASE=dict(gender=1.0,age=0.5,muscle=1.0,weight=0.42,height=0.55,proportions=0.95,african=0.55,caucasian=0.25,asian=0.2)
 VAR={'lourd':dict(weight=0.95),'fin':dict(weight=0.2),'muscle':dict(muscle=1.0),'sec':dict(muscle=0.4)}
 h=HS.create_human();me=h.data
@@ -24,9 +24,10 @@ for nm,d in VAR.items():
 setm(BASE)
 # v18 : sangle abdominale, pectoraux, dos, bras et cuisses plus dessinés (cibles MakeHuman CC0)
 TD='/tmp/claude-0/s/511955893361/scratchpad/dl/mpfb2/src/mpfb/data/targets/'
-XT=[('stomach/stomach-tone-incr',1.0),('torso/torso-muscle-pectoral-incr',.45),('torso/torso-muscle-dorsi-incr',.45),('torso/measure-waist-circ-decr',.25),
- ('arms/l-upperarm-muscle-incr',.45),('arms/r-upperarm-muscle-incr',.45),('arms/l-upperarm-shoulder-muscle-incr',.4),('arms/r-upperarm-shoulder-muscle-incr',.4),
- ('arms/l-lowerarm-muscle-incr',.3),('arms/r-lowerarm-muscle-incr',.3),('legs/l-upperleg-muscle-incr',.3),('legs/r-upperleg-muscle-incr',.3),('legs/l-lowerleg-muscle-incr',.3),('legs/r-lowerleg-muscle-incr',.3)]
+# v19 : silhouette d'athlète de combat (épaules larges, dos en V, bras et jambes pleins)
+XT=[('stomach/stomach-tone-incr',1.0),('torso/torso-muscle-pectoral-incr',.7),('torso/torso-muscle-dorsi-incr',.8),('torso/measure-waist-circ-decr',.35),('torso/measure-shoulder-dist-incr',.18),
+ ('arms/l-upperarm-muscle-incr',.8),('arms/r-upperarm-muscle-incr',.8),('arms/l-upperarm-shoulder-muscle-incr',.6),('arms/r-upperarm-shoulder-muscle-incr',.6),
+ ('arms/l-lowerarm-muscle-incr',.6),('arms/r-lowerarm-muscle-incr',.6),('legs/l-upperleg-muscle-incr',.6),('legs/r-upperleg-muscle-incr',.6),('legs/l-lowerleg-muscle-incr',.5),('legs/r-lowerleg-muscle-incr',.5)]
 ref=mix();dx=np.zeros_like(ref)
 for f,w in XT:
     before=set(k.name for k in me.shape_keys.key_blocks)
@@ -73,12 +74,12 @@ keep=set(v.index for v in me.vertices if ingroup(v,'body'))
 bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.index not in keep],context='VERTS');bm.to_mesh(me);bm.free()
 h.name='corps';me.name='corps'
 # --- short : faces du corps entre deux plans, décollées de la peau ---
-HEM,WAIST=0.70,1.05
+HEM,WAIST,WS=0.70,1.085,0.35     # ceinture : 1,085 m devant, plus haute derrière (pente WS)
 sh=h.copy();sh.data=h.data.copy();sh.name='short';sh.data.name='short';bpy.context.collection.objects.link(sh)
 bm=bmesh.new();bm.from_mesh(sh.data);bm.faces.ensure_lookup_table()
-dead=[f for f in bm.faces if not all(HEM-0.04<v.co.z<WAIST+0.04 and abs(v.co.x)<0.24 for v in f.verts)]
+dead=[f for f in bm.faces if not all(HEM-0.04<v.co.z<WAIST+0.10 and abs(v.co.x)<0.24 and v.co.z<WAIST+WS*max(v.co.y,0)+0.04 for v in f.verts)]
 bmesh.ops.delete(bm,geom=dead,context='FACES')
-for co,no in [((0,0,HEM),(0,0,1)),((0,0,WAIST),(0,-0.06,-1))]:
+for co,no in [((0,0,HEM),(0,0,1)),((0,0,WAIST),(0,WS,-1))]:
     g=bm.verts[:]+bm.edges[:]+bm.faces[:]
     r=bmesh.ops.bisect_plane(bm,geom=g,plane_co=co,plane_no=no,clear_outer=False,clear_inner=True)
 bm.normal_update()
@@ -91,7 +92,10 @@ for v in bm.verts:
     k=0.35 if inner else 1.0
     off=nx*(0.011+0.055*t*k)
     if abs(v.co.x)<0.025: off.x*=abs(v.co.x)/0.025      # pas de jour à l'entrejambe
-    if v.co.z>WAIST-0.07: off=nx*0.016               # ceinture
+    # le tissu fait pont au-dessus du sillon fessier (il ne s'y enfonce pas)
+    if v.co.y>0.02 and 0.84<v.co.z<1.12 and abs(v.co.x)<0.06:
+        off.y+=0.024*(1-abs(v.co.x)/0.06)**1.5*min(1.0,(v.co.z-0.84)/0.06)
+    if v.co.z>WAIST+WS*v.co.y-0.07: off=nx*0.016               # ceinture
     off.z=0
     v.co+=off
     for L in sk.values(): v[L]+=off
@@ -118,13 +122,13 @@ def bake_vec(sock,name):
     im=bpy.data.images.new(name,R,R,float_buffer=True);imgn.image=im
     L.new(sock,em.inputs['Color']);L.new(em.outputs[0],out.inputs['Surface'])
     t=time.time();bpy.ops.object.bake(type='EMIT');print('BAKE',name,round(time.time()-t,1))
-    a=np.zeros(R*R*4,dtype=np.float32);im.pixels.foreach_get(a);np.save(f'/tmp/claude-0/s/511955893361/scratchpad/gen/{name}.npy',a.reshape(R,R,4)[:,:,:3])
+    a=np.zeros(R*R*4,dtype=np.float32);im.pixels.foreach_get(a);np.save(f'/tmp/claude-0/s/511955893361/scratchpad/gen2/{name}.npy',a.reshape(R,R,4)[:,:,:3])
 bake_vec(geo.outputs['Position'],'pos');bake_vec(geo.outputs['Normal'],'nrm')
 L.new(bsdf.outputs[0],out.inputs['Surface'])
 im=bpy.data.images.new('ao',R//2,R//2,float_buffer=True);imgn.image=im
 t=time.time();bpy.ops.object.bake(type='AO');print('BAKE ao',round(time.time()-t,1))
-a=np.zeros((R//2)*(R//2)*4,dtype=np.float32);im.pixels.foreach_get(a);np.save('/tmp/claude-0/s/511955893361/scratchpad/gen/ao.npy',a.reshape(R//2,R//2,4)[:,:,0])
+a=np.zeros((R//2)*(R//2)*4,dtype=np.float32);im.pixels.foreach_get(a);np.save('/tmp/claude-0/s/511955893361/scratchpad/gen2/ao.npy',a.reshape(R//2,R//2,4)[:,:,0])
 N.remove(imgn);N.remove(geo);N.remove(em)
 for m in h.modifiers:m.show_render=True
-bpy.ops.wm.save_as_mainfile(filepath='/tmp/claude-0/s/511955893361/scratchpad/gen/fig.blend')
+bpy.ops.wm.save_as_mainfile(filepath='/tmp/claude-0/s/511955893361/scratchpad/gen2/fig.blend')
 print('SAVED')

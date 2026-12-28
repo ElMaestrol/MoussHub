@@ -13,6 +13,12 @@ function doGet() {
     .setFaviconUrl('https://raw.githubusercontent.com/ElMaestrol/MoussHub/main/icon-192.png');
 }
 
+/* L'appli elle-même (fichier « App ») : envoyée au petit écran de chargement d'Index,
+   qui la garde en cache sur l'appareil tant que la version ne change pas. */
+function appHtml() {
+  return HtmlService.createHtmlOutputFromFile('App').getContent();
+}
+
 /* ---------- stockage ----------
  * Trois fichiers sur ton Drive :
  *  « MoussHub – données (v2).json »  tout sauf les notes et les flashcards

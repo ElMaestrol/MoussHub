@@ -1,5 +1,5 @@
 import numpy as np,json;from PIL import Image,ImageFilter
-G='/tmp/claude-0/s/511955893361/scratchpad/gen/';T='/tmp/claude-0/s/511955893361/scratchpad/dl/mpfb2/src/mpfb/data/textures/'
+G='/tmp/claude-0/s/511955893361/scratchpad/gen2/';T='/tmp/claude-0/s/511955893361/scratchpad/dl/mpfb2/src/mpfb/data/textures/'
 P=np.load(G+'pos.npy')[::-1].astype(np.float32);Nn=np.load(G+'nrm.npy')[::-1];R=P.shape[0];valid=(np.abs(P).sum(-1)>0)
 M=np.asarray(Image.open(G+'masks.png'),dtype=np.float32)/255;lips,hairm,beard=M[...,0],M[...,1],M[...,2]
 ao=np.asarray(Image.open(G+'ao.jpg').resize((R,R),Image.BILINEAR),dtype=np.float32)/255
@@ -20,7 +20,7 @@ def fbm(f,n=4):
 def ss(a,b,v):t=np.clip((v-a)/(b-a),0,1);return t*t*(3-2*t)
 def tex(n):return np.asarray(Image.open(T+n).convert('L').resize((R,R),Image.BILINEAR),dtype=np.float32)/255
 lin=lambda c:(np.array(c)/255.)**2.2
-base=lin([112,70,47])   # brun chaud (sRGB)
+base=lin([84,50,33])    # v19 : brun foncé chaud (sRGB)
 x,y,z=P[...,0],P[...,1],P[...,2]
 n1=fbm(9);n2=fbm(55,3);n3=noise(260)
 col=np.ones((R,R,3),np.float32)*base
@@ -38,10 +38,10 @@ redc=lin([176,82,72]);col=col*(1-.35*red[...,None])+redc*(.35*red[...,None])
 # paumes et plantes plus claires
 palm=ss(.5,.58,np.abs(x))*(z<1.2)*(z>.6)*ss(.2,.8,-(Nn[...,0]*np.sign(x)))
 sole=(z<.03)*ss(.3,.8,-Nn[...,2])
-lt=np.clip(palm+sole,0,1)[...,None];col=col*(1-.5*lt)+lin([188,140,112])*(.5*lt)
+lt=np.clip(palm+sole,0,1)[...,None];col=col*(1-.5*lt)+lin([150,104,78])*(.5*lt)
 # lèvres
-lipc=lin([86,46,40]);col=col*(1-lips[...,None]*.6)+lipc*(lips[...,None]*.6)
-nails=np.clip(tex('mpfb_fingernails.jpg')+tex('mpfb_toenails.jpg'),0,1)[...,None];col=col*(1-nails*.6)+lin([196,150,135])*(nails*.6)
+lipc=lin([60,33,29]);col=col*(1-lips[...,None]*.6)+lipc*(lips[...,None]*.6)
+nails=np.clip(tex('mpfb_fingernails.jpg')+tex('mpfb_toenails.jpg'),0,1)[...,None];col=col*(1-nails*.6)+lin([168,122,104])*(nails*.6)
 # barbe de quelques jours (petits points)
 stub=beard*(ss(.45,.75,noise(900))*.7+.3)
 col*=(1-.22*stub)[...,None]
@@ -65,6 +65,15 @@ la=np.exp(-(x/0.010)**2)*ss(0.99,1.04,z)*(1-ss(1.29,1.33,z))
 it=sum(np.exp(-((z-zi-0.012*(ax/0.07)**2)/0.0105)**2)*(1-ss(0.065,0.092,ax))*(1.0 if zi>1.15 else .6) for zi in (1.168,1.236,1.302))
 sl=np.exp(-((ax-0.09)/0.014)**2)*ss(0.99,1.06,z)*(1-ss(1.27,1.32,z))
 ABS=np.clip(np.maximum(np.maximum(la,it*.95),sl*.8),0,1)*fr
+# v19 : sternum, bas des pectoraux, dentelés (avant) et sillon de la colonne (dos)
+frt=(Nn[...,1]<-0.25)&valid;bk=(Nn[...,1]>0.3)&valid
+st=np.exp(-(x/0.009)**2)*ss(1.30,1.34,z)*(1-ss(1.44,1.48,z))
+pz=1.318+3.2*np.clip(ax-0.05,0,None)**2
+pc=np.exp(-((z-pz)/0.010)**2)*ss(0.015,0.05,ax)*(1-ss(0.16,0.19,ax))
+se=sum(np.exp(-((z-zi-0.35*(ax-0.13))/0.007)**2)*np.exp(-((ax-0.135)/0.018)**2) for zi in (1.24,1.275,1.31))
+sp=np.exp(-(x/0.011)**2)*ss(1.0,1.06,z)*(1-ss(1.42,1.48,z))
+ABS=np.maximum(ABS,np.clip(np.maximum(np.maximum(st*.8,pc*.9),se*.6),0,1)*frt)
+ABS=np.maximum(ABS,sp*.75*bk)
 ABS=np.asarray(Image.fromarray((ABS*255).astype('uint8')).filter(ImageFilter.GaussianBlur(2.5)),np.float32)/255
 np.save(G+'abs.npy',ABS)
 im=Image.fromarray(np.clip(np.asarray(im,np.float32)*(1-0.11*ABS[...,None]),0,255).astype('uint8'))

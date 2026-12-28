@@ -145,9 +145,27 @@ function zoneBody(z){
 function zoneSync(){const el=document.getElementById('pzone');if(el)el.innerHTML=zonePanel();document.querySelector('.pzbox')?.classList.toggle('on',!!ui.pzone);document.getElementById('pstudio')?.classList.toggle('zsel',!!ui.pzone);return!!el}
 function persoZone(z){ui.pzone=z;if(!zoneSync()&&!FG.ok)render(true)}
 
+/* ---------- mini-figurine de l'Accueil ----------
+   Le même rendu 3D que dans Perso, en petite maquette : on la fait pivoter un peu, elle bouge de temps en temps,
+   et un appui ouvre Perso. Chargée quand le navigateur est libre, pour ne pas ralentir l'ouverture de l'appli. */
+function homeFigHTML(){if(!use3D())return'';return`<div class="hfig${AV.ready&&FG.ok?' on':''}" id="hfig" role="link" tabindex="0" title="Ma figurine · ouvrir Perso" aria-label="Ma figurine : ouvrir Développement perso"
+ onclick="if(!event.target.closest('canvas'))location.hash='#perso'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.hash='#perso'}"><div class="hfig-host" id="hfig-host"></div></div>`}
+function homeFigMount(){const host=document.getElementById('hfig-host');if(!host||!use3D())return;
+ const go=()=>{if(route()!=='accueil'||!document.getElementById('hfig-host'))return;
+  if(!FG.ok){if(FG.libErr||FG.booting)return;FG.booting=true;figLib().then(()=>{FG.booting=false;try{if(figInit()){FG.mode='avatar';homeFigMount()}}catch(e){console.warn('fig',e)}},e=>{console.warn('lib3d',e);FG.booting=false;FG.libErr=true});return}
+  const h=document.getElementById('hfig-host');if(!h)return;figMini(true);figMount(h);FG.mode=FG.mode==='scan'?'avatar':FG.mode||'avatar';
+  if(!AV.ready&&!AV.loading&&!AV.missing&&!AV.err)avLoad();else if(AV.ready){avLoop();figShowScan()}
+  document.getElementById('hfig')?.classList.toggle('on',!!AV.ready);homeIdle()};
+ if(FG.ok)go();else if(!FG.hwait){FG.hwait=1;const w=()=>{FG.hwait=0;go()};window.requestIdleCallback?requestIdleCallback(()=>setTimeout(w,600),{timeout:3000}):setTimeout(w,1800)}}
+// petits gestes au hasard, de temps en temps
+function homeIdle(){clearTimeout(FG.miniT);FG.miniT=setTimeout(()=>{if(!FG.mini||route()!=='accueil')return;
+ if(AV.ready&&FG.vis&&!document.hidden&&!AV.act){const r=Math.random(),back=ms=>setTimeout(()=>{if(FG.mini&&AV.stance!=='repos')avStance('repos',true)},ms);
+  if(r<.34)avDo('salut',{quiet:true});else if(r<.58){avStance('garde',true);back(2800)}else if(r<.76){avStance('flex',true);back(2300)}else if(r<.9)avDo('hoche',{quiet:true});else avDo('rire',{quiet:true})}
+ homeIdle()},8000+Math.random()*9000)}
+
 /* ---------- après chaque rendu ---------- */
-function persoAfter(r){if(r==='perso'){const host=document.getElementById('fig-host');if(host){
-  if(use3D()){if(FG.ok){figMount(host);if(FG.msg)figMsg(FG.msg,FG.pct);const st=pm(),mode=curMode();if(FG.mode!==mode)figSetMode(mode);
+function persoAfter(r){if(r==='accueil')homeFigMount();if(r==='perso'){const host=document.getElementById('fig-host');if(host){
+  if(use3D()){if(FG.ok){figMini(false);figMount(host);if(FG.msg)figMsg(FG.msg,FG.pct);const st=pm(),mode=curMode();if(FG.mode!==mode)figSetMode(mode);
     if(mode==='scan'&&st.glb&&(FG.scanId!==st.glb||!FG.scan)&&!FG.loading&&!FG.err)figLoadScan(st.glb);
     if(mode!=='scan'&&!AV.ready&&!AV.loading&&!AV.missing&&!AV.err)avLoad();
     if(FG.heat!==!!ui.pheat){FG.heat=!!ui.pheat;figPaint()}if(AV.ready)avLoop()}
@@ -675,4 +693,4 @@ function roundCard(){const cf=rtCfg(),left=RT.on?Math.max(0,RT.end-Date.now()):0
  <small class="mut" style="display:block;margin-top:8px">Les combos sont annoncés au hasard pendant le round (jab, cross, crochet, low kick…). Garde l'écran allumé.</small></section>`}
 
 document.addEventListener('change',e=>{if(e.target.id==='ph-f'){const tl=document.getElementById('ph-tl');if(tl)tl.hidden=e.target.value!=='week'}});
-window.MHP={avPose,IKP,POSES,xpInfo,questsToday,trophies,AV,avDo,RT,rtCmd,liveQuiet,FG,exoList,sessions,liveSess,muscleSets,weekType,persoBusy,routineStreak,habStreak,habRate,exportFiles,suggest,records};
+window.MHP={RM,roomBuild,figMini,avPose,IKP,POSES,xpInfo,questsToday,trophies,AV,avDo,RT,rtCmd,liveQuiet,FG,exoList,sessions,liveSess,muscleSets,weekType,persoBusy,routineStreak,habStreak,habRate,exportFiles,suggest,records};
