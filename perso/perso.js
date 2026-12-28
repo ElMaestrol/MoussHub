@@ -74,7 +74,11 @@ function tileInfo(k){const st=pm();
   case'achats':{const n=list('pwish').filter(x=>x.st!=='achete').length;return[String(n),n>1?'envies en attente':'envie en attente',0]}
   case'habits':{const h=habToday(),d=h.filter(x=>x.done).length;return[`${d}/${h.length}`,'faites aujourd\'hui',h.length?d/h.length:0]}
   case'troph':{const T=trophies();return[`${T.filter(t=>t.ok).length}/${T.length}`,'trophées',0]}}return['','',0]}
-function tilesHTML(tab){return`<div class="ptiles" role="navigation" aria-label="Rubriques">${[...PT,['troph','Trophées']].map(([k,n])=>{const[v,l,p]=tileInfo(k);return`<button class="ptile ${tab===k?'on':''}" data-a="ptab" data-v="${k}" style="--tc:${PTC[k]}" aria-pressed="${tab===k}"><i>${pico(k)}</i><span><b>${esc(n)}</b><small><em>${v}</em> ${l}</small></span>${p?`<u style="--p:${Math.min(1,p)}"></u>`:''}</button>`}).join('')}</div>`}
+const RUB_ICO='<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>';
+/* rubriques regroupées derrière un seul bouton dans le coin de la scène */
+function tilesHTML(tab){const cur=tab?(tab==='troph'?'Trophées':(PT.find(([k])=>k===tab)||[])[1]):'';
+ return`<div class="prub ${ui.prub?'open':''}" id="prub"><button class="prubbtn" data-a="prub" aria-expanded="${!!ui.prub}" aria-controls="prub-list"><i>${RUB_ICO}</i><b>Rubriques</b>${cur?`<small style="--tc:${PTC[tab]}">${esc(cur)}</small>`:''}<span class="chev" aria-hidden="true">▾</span></button>
+ <div class="ptiles" id="prub-list" role="navigation" aria-label="Rubriques" ${ui.prub?'':'hidden'}>${[...PT,['troph','Trophées']].map(([k,n])=>{const[v,l,p]=tileInfo(k);return`<button class="ptile ${tab===k?'on':''}" data-a="ptab" data-v="${k}" style="--tc:${PTC[k]}" aria-pressed="${tab===k}"><i>${pico(k)}</i><span><b>${esc(n)}</b><small><em>${v}</em> ${l}</small></span>${p?`<u style="--p:${Math.min(1,p)}"></u>`:''}</button>`}).join('')}</div></div>`}
 function weekPerso(){const mon=sod(mondayOf(new Date())),m0=mon.getTime(),mk=dkey(mon),P=pm();
  const ws=weekCount('pws'),bx=list('pfight').filter(f=>f.d&&f.d>=mk).length,
   cm=list('pcardio').filter(c=>c.d&&c.d>=mk).reduce((a,c)=>a+(+c.dur||0),0),gs=+(P.goal||{})[weekType().t]||3,cg=+P.cardio||90;
@@ -470,7 +474,8 @@ const MAIN_P=new Set(['pday','pkeep','plancfg','plopen','pnav','pnext','pno','po
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(!/^p/.test(a)||MAIN_P.has(a))return;
  const d=b.dataset,st=pm();const rr=()=>render(true);
  switch(a){
- case'ptab':{const v=d.v||'',same=v&&ui.ptab===v&&route()==='perso';ui.ptab=same?'':v;ui.pedit=null;const go=()=>{if(ui.ptab&&innerWidth<980)document.getElementById('ptabs')?.scrollIntoView({behavior:'smooth',block:'start'})};if(route()!=='perso'){location.hash='perso';setTimeout(go,80)}else{rr();go()}break}
+ case'prub':{ui.prub=!ui.prub;const w=document.getElementById('prub');if(w){w.classList.toggle('open',ui.prub);w.querySelector('.prubbtn').setAttribute('aria-expanded',ui.prub);const l=document.getElementById('prub-list');l.hidden=!ui.prub}break}
+ case'ptab':{ui.prub=false;const v=d.v||'',same=v&&ui.ptab===v&&route()==='perso';ui.ptab=same?'':v;ui.pedit=null;const go=()=>{if(ui.ptab&&innerWidth<980)document.getElementById('ptabs')?.scrollIntoView({behavior:'smooth',block:'start'})};if(route()!=='perso'){location.hash='perso';setTimeout(go,80)}else{rr();go()}break}
  case'psub':ui.psub=d.v;ui.pedit=null;rr();break;
  case'pback':e.preventDefault();ui.ptab='salle';ui.psub=d.v;location.hash='perso';break;
  case'pfmode':ui.fmode=d.v;FG.sel='';FG.err='';if(d.v!==st.mode)putMain({mode:d.v});ui.pzone='';if(FG.ok)figSetMode(d.v);rr();break;
@@ -662,6 +667,9 @@ let keyBuf='';const KONAMI='ArrowUpArrowUpArrowDownArrowDownArrowLeftArrowRightA
 document.addEventListener('keydown',e=>{if(route()!=='perso'||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;keyBuf=(keyBuf+e.key).slice(-60);
  if(keyBuf.endsWith(KONAMI)){keyBuf='';AV.disco=performance.now()+10000;avDo('danse',{dur:9.5});avSay('🪩 Mode disco activé !');easterFound('konami')}
  else if(keyBuf.toLowerCase().endsWith('mouss')){keyBuf='';avDo('flex',{quiet:true});avSay('C\'est moi ! 😎');easterFound('nom')}});
+function prubClose(){if(!ui.prub)return;ui.prub=false;const w=document.getElementById('prub');if(w){w.classList.remove('open');w.querySelector('.prubbtn').setAttribute('aria-expanded','false');document.getElementById('prub-list').hidden=true}}
+document.addEventListener('pointerdown',e=>{if(ui.prub&&!e.target.closest('#prub'))prubClose()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')prubClose()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-a="pbreath"]')){e.preventDefault();const h=document.getElementById('fig-host');if(h)h.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>avBreath(),400)}});
 function breathDone(){lsSet('mh-breath',lsGet('mh-breath',0)+1);lsSet('mh-breath-d',today());checkRewards();questFx()}
 
@@ -693,4 +701,4 @@ function roundCard(){const cf=rtCfg(),left=RT.on?Math.max(0,RT.end-Date.now()):0
  <small class="mut" style="display:block;margin-top:8px">Les combos sont annoncés au hasard pendant le round (jab, cross, crochet, low kick…). Garde l'écran allumé.</small></section>`}
 
 document.addEventListener('change',e=>{if(e.target.id==='ph-f'){const tl=document.getElementById('ph-tl');if(tl)tl.hidden=e.target.value!=='week'}});
-window.MHP={RM,roomBuild,figMini,avPose,IKP,POSES,xpInfo,questsToday,trophies,AV,avDo,RT,rtCmd,liveQuiet,FG,exoList,sessions,liveSess,muscleSets,weekType,persoBusy,routineStreak,habStreak,habRate,exportFiles,suggest,records};
+window.MHP={RM,roomBuild,roomDo,figMini,figPaint,avPose,IKP,POSES,xpInfo,questsToday,trophies,AV,avDo,RT,rtCmd,liveQuiet,FG,exoList,sessions,liveSess,muscleSets,weekType,persoBusy,routineStreak,habStreak,habRate,exportFiles,suggest,records};

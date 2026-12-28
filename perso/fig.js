@@ -114,7 +114,7 @@ function figReq(){if(FG.raf||!FG.r)return;FG.raf=requestAnimationFrame(figDraw)}
 function figDraw(){FG.raf=0;if(!FG.r||!FG.canvas.isConnected||document.hidden||!FG.vis)return;figDrawNow()}
 function figDrawNow(){if(typeof figSky==='function'&&AV.disco)figSky();
  if(FG.anim){const a=FG.anim,t=Math.min(1,(performance.now()-a.t0)/a.d),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;FG.cam.position.lerpVectors(a.p0,a.p1,e);FG.ctl.target.lerpVectors(a.q0,a.q1,e);FG.ctl.update();if(t<1)figReq();else FG.anim=null}
- if(FG.anim)figReq();if(typeof roomCull==='function')roomCull(FG.cam);FG.r.render(FG.scene,FG.cam);figLabel()}
+ if(FG.anim)figReq();if(typeof roomCull==='function'&&roomCull(FG.cam))figReq();FG.r.render(FG.scene,FG.cam);figLabel()}
 function figMini(on){if(!FG.ok||!!FG.mini===on)return;FG.mini=on;const c=FG.ctl,cv=FG.canvas;
  if(on){FG.saveCam={p:FG.cam.position.clone(),t:c.target.clone()};FG.anim=null;Object.assign(c,{enableZoom:false,minAzimuthAngle:-.85,maxAzimuthAngle:.85,minPolarAngle:1.3,maxPolarAngle:1.72,rotateSpeed:.55});
   c.target.set(0,.9,0);FG.cam.position.set(0,1.02,4.15);cv.style.touchAction='pan-y';FG.sel='';if(FG.lab)FG.lab.hidden=true}
@@ -229,7 +229,7 @@ function figUp(e){clearTimeout(FG.lp);if(FG.lpDone){FG.lpDone=false;return}if(Ma
  if(FG.cal){figCalPlace(e);return}
  const now=performance.now(),dbl=now-FG.tapT<330&&Math.hypot(e.clientX-FG.tapX,e.clientY-FG.tapY)<30;FG.tapT=dbl?0:now;FG.tapX=e.clientX;FG.tapY=e.clientY;
  if(AV.ready&&FG.mode!=='scan'){avWake();const h=avPick(e);
-  if(!h||h.none||!h.zone){if(!dbl){FG.sel='';FG.selV=null;figPaint();if(typeof persoZone==='function')persoZone('')}return}
+  if(!h||h.none||!h.zone){if(typeof roomTap==='function'&&roomTap(e))return;if(!dbl){FG.sel='';FG.selV=null;figPaint();if(typeof persoZone==='function')persoZone('')}return}
   const z=h.zone;if(z==='head'||z==='face'){AV.headTaps=AV.headTaps.filter(t=>now-t<2500);AV.headTaps.push(now);if(AV.headTaps.length>=5){AV.headTaps=[];FG.sel='';figPaint();if(typeof persoZone==='function')persoZone('');figView('front');avDo('danse');easterFound('tete');return}}
   if(dbl&&z===FG.lastTap){figFocusPt(h.point,z)}else if(!AV.act)avDo('hoche',{quiet:true});
   FG.lastTap=z;FG.sel=z;FG.selV=h.v;figPaint();if(typeof persoZone==='function')persoZone(z);return}

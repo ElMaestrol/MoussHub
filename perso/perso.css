@@ -205,7 +205,7 @@ main[data-sec=perso]::before{display:none}
 .pstage .figbreath{left:auto;right:70px;top:50%}
 .pstage .figmsg{bottom:70px;left:50%;right:auto;transform:translateX(-50%);width:min(320px,80%)}
 .pnote{position:absolute;z-index:3;left:16px;right:16px;bottom:70px;background:rgba(255,255,255,.92);color:#2a2633;border-radius:14px;padding:10px 12px;font-size:14px}
-.pstage .heatleg{position:absolute;z-index:3;left:16px;top:78px;flex-direction:column;align-items:flex-start;background:rgba(255,255,255,.85);color:#2a2633;padding:8px 10px;border-radius:12px;margin:0;font-size:12px;gap:4px}
+.pstage .heatleg{position:absolute;z-index:3;left:16px;bottom:16px;flex-direction:column;align-items:flex-start;background:rgba(255,255,255,.85);color:#2a2633;padding:8px 10px;border-radius:12px;margin:0;font-size:12px;gap:4px}
 /* panneau du muscle touché */
 .pzbox{position:absolute;z-index:3;left:50%;bottom:64px;transform:translateX(-50%);pointer-events:none}
 .pzbox:not(.on) #pzone{pointer-events:none}
@@ -215,6 +215,16 @@ main[data-sec=perso]::before{display:none}
 @keyframes pzin{from{opacity:0;transform:translateY(6px)}}
 .pzbox.on .pz{margin:0}.pzbox .mut{color:#6b6672}
 .pzx{float:right;border:0;background:none;font-size:16px;color:#6b6672;width:30px;height:30px;margin:-6px -8px 0 6px}
+/* bouton « Rubriques » et sa liste */
+.prub{position:relative;z-index:6}
+.prubbtn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px 0 8px;border-radius:999px;border:0;background:rgba(255,255,255,.92);color:#25222b;font:600 14px "Plus Jakarta Sans",Inter,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.1);cursor:pointer}
+.prubbtn i{width:28px;height:28px;border-radius:50%;background:#25222b;color:#fff;display:grid;place-items:center}.prubbtn i svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+.prubbtn small{font-size:12px;font-weight:600;color:#fff;background:var(--tc);padding:2px 8px;border-radius:999px}
+.prubbtn .chev{font-size:11px;color:#6b6672;transition:transform .2s}.prub.open .chev{transform:rotate(180deg)}
+@media(hover:hover){.prubbtn:hover{background:#fff}}
+.prub .ptiles{position:absolute;left:0;top:50px;width:min(430px,calc(100vw - 24px));padding:10px;border-radius:20px;background:rgba(255,255,255,.96);box-shadow:0 16px 40px rgba(0,0,0,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:pzin .18s ease-out}
+.prub .ptile{background:#fff;border-color:rgba(0,0,0,.06);color:#25222b;min-height:58px}
+.prub .ptile small{color:#6b6672}.prub .ptile em{color:#25222b}.prub .ptile.on{background:color-mix(in srgb,var(--tc) 10%,#fff);border-color:var(--tc)}
 /* tuiles des rubriques */
 .ptiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ptile{position:relative;display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:10px 12px;min-height:62px;overflow:hidden;box-shadow:var(--sh)}
@@ -242,14 +252,15 @@ main[data-sec=perso]::before{display:none}
 .pdrawer .ptroph{margin:0}
 /* ordinateur : tout dans un seul écran */
 @media(min-width:980px){
- main[data-sec=perso]{padding-top:16px;padding-bottom:16px;padding-right:16px}
- .pstudio{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:calc(100vh - 32px);min-height:620px;margin:0;gap:16px}
+ main[data-sec=perso]{padding:0!important;margin:0!important;max-width:none}
+ .pstudio{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100vh;height:100dvh;min-height:560px;margin:0;gap:0}
+ .pstage{border-radius:0;box-shadow:none}
+ .app:not(.pin) main[data-sec=perso] .phead{left:84px}
  .pstudio.open{grid-template-columns:minmax(360px,1fr) minmax(520px,min(46vw,700px))}
  .pstage{grid-area:1/1;height:auto;min-height:0}
- .ptiles{grid-area:1/1;align-self:center;justify-self:start;z-index:4;display:flex;flex-direction:column;gap:8px;margin-left:16px;width:196px}
- .ptile{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.05);color:#25222b;min-height:56px;padding:8px 10px}
- .ptile small{color:#6b6672}.ptile em{color:#25222b}.ptile.on{background:#fff;border-color:var(--tc);box-shadow:0 6px 18px rgba(0,0,0,.08)}
- .pstudio.open .ptiles{width:58px}.pstudio.open .ptile span,.pstudio.open .ptile u{display:none}.pstudio.open .ptile{padding:8px;justify-content:center}
+ .prub{grid-area:1/1;align-self:start;justify-self:start;margin:92px 0 0 20px}
+ .app:not(.pin) main[data-sec=perso] .prub{margin-left:84px}
+ .pdrawer{border-radius:0!important;padding:16px 18px 24px 14px!important}
  .pright{grid-area:1/1;z-index:4;justify-self:end;align-self:start;width:300px;margin:78px 16px 0 0;max-height:calc(100% - 160px);overflow:auto}
  .pright .pcard{background:rgba(255,255,255,.95);border-color:rgba(0,0,0,.05);color:#25222b}
  .pright .pcard small,.pright .qrow small{color:#6b6672}
@@ -324,3 +335,14 @@ main[data-sec=perso]::before{display:none}
 .hfig.on .hfig-host{animation:hfin .5s ease both}@keyframes hfin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .hfig:hover::before{opacity:1}
 @media (max-width:600px){.hfig{width:62px;height:94px;margin:-10px 0 -8px -4px}.hfig-host{inset:-6px -16px 0}}
+/* iPhone : scène bord à bord, bouton « Rubriques » dans le coin haut gauche de la scène */
+@media(max-width:979px){
+ .pstudio{margin-left:calc(-1 * max(4vw,16px));margin-right:calc(-1 * max(4vw,16px))}
+ .pstage{border-radius:0;box-shadow:none}
+ .pright,.pdrawer{margin:0 max(4vw,16px)}
+ .prub{position:absolute;top:58px;left:12px}
+ .prubbtn{height:38px;font-size:13px}
+ .prub .ptiles{grid-template-columns:repeat(2,minmax(0,1fr));width:calc(100vw - 24px)}
+ .pstage .heatleg{top:60px;bottom:auto;left:auto;right:10px}
+ .pstage.d2 .heatleg{top:auto;right:auto}
+}

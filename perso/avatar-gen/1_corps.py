@@ -7,7 +7,7 @@ def imp(p,k):
 HS=imp("mpfb.services.humanservice","HumanService");TS=imp("mpfb.services.targetservice","TargetService")
 HOP=imp("mpfb.entities.objectproperties","HumanObjectProperties")
 OUT=sys.argv[-1] if sys.argv[-1].endswith('.glb') else '/tmp/claude-0/s/511955893361/scratchpad/gen2/fig.glb'
-BASE=dict(gender=1.0,age=0.5,muscle=1.0,weight=0.42,height=0.55,proportions=0.95,african=0.55,caucasian=0.25,asian=0.2)
+BASE=dict(gender=1.0,age=0.5,muscle=0.78,weight=0.40,height=0.55,proportions=0.95,african=0.55,caucasian=0.25,asian=0.2)
 VAR={'lourd':dict(weight=0.95),'fin':dict(weight=0.2),'muscle':dict(muscle=1.0),'sec':dict(muscle=0.4)}
 h=HS.create_human();me=h.data
 def setm(d):
@@ -25,8 +25,8 @@ setm(BASE)
 # v18 : sangle abdominale, pectoraux, dos, bras et cuisses plus dessinés (cibles MakeHuman CC0)
 TD='/tmp/claude-0/s/511955893361/scratchpad/dl/mpfb2/src/mpfb/data/targets/'
 # v19 : silhouette d'athlète de combat (épaules larges, dos en V, bras et jambes pleins)
-XT=[('stomach/stomach-tone-incr',1.0),('torso/torso-muscle-pectoral-incr',.7),('torso/torso-muscle-dorsi-incr',.8),('torso/measure-waist-circ-decr',.35),('torso/measure-shoulder-dist-incr',.18),
- ('arms/l-upperarm-muscle-incr',.8),('arms/r-upperarm-muscle-incr',.8),('arms/l-upperarm-shoulder-muscle-incr',.6),('arms/r-upperarm-shoulder-muscle-incr',.6),
+XT=[('stomach/stomach-tone-incr',1.0),('torso/torso-muscle-pectoral-incr',.7),('torso/torso-muscle-dorsi-incr',.3),('torso/measure-waist-circ-decr',.35),('torso/measure-shoulder-dist-decr',.5),('neck/measure-neck-height-incr',.35),
+ ('arms/l-upperarm-muscle-incr',.8),('arms/r-upperarm-muscle-incr',.8),('arms/l-upperarm-shoulder-muscle-incr',.1),('arms/r-upperarm-shoulder-muscle-incr',.1),
  ('arms/l-lowerarm-muscle-incr',.6),('arms/r-lowerarm-muscle-incr',.6),('legs/l-upperleg-muscle-incr',.6),('legs/r-upperleg-muscle-incr',.6),('legs/l-lowerleg-muscle-incr',.5),('legs/r-lowerleg-muscle-incr',.5)]
 ref=mix();dx=np.zeros_like(ref)
 for f,w in XT:
