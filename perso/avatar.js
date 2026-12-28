@@ -1,0 +1,179 @@
+/* ================= Développement perso : avatar réaliste ================= */
+/* Modèle « MoussHub – figurine.glb » (corps MakeHuman, licence CC0) rangé dans le dossier Drive MoussHub,
+   téléchargé une seule fois puis gardé dans le cache de l'appareil (IndexedDB).
+   Animations calculées ici (squelette + expressions du visage), sans fichier d'animation. */
+const AV_NAME='MoussHub – figurine.glb';
+const D2R=Math.PI/180;
+const AV_ZL=['','head','face','mouth','neck','traps','pecs','delt_a','delt_l','delt_p','biceps','triceps','forearm','fists','abs','obliques','lats','upback','lowback','glutes','quads','hams','adduct','calves','coeur'];
+const AV={ready:false,loading:false,err:'',missing:false,root:null,body:null,short:null,eyes:null,R:null,lab:null,adj:null,canon:null,rep:{},tint:null,mat:null,
+ act:null,lastInt:0,blinkAt:0,blinkT:0,look:0,lookX:0,headTaps:[],smile:.35,bubT:0,talkUntil:0,disco:0,greeted:false,breath:null};
+
+/* ---------- squelette : rotations exprimées dans les axes du modèle au repos ---------- */
+function avRig(root){const B={};root.traverse(o=>{if(o.isBone)B[o.name]=o});root.updateMatrixWorld(true);const R={},rq=root.getWorldQuaternion(new THREE.Quaternion()).invert();
+ Object.entries(B).forEach(([n,b])=>{const w=new THREE.Quaternion();b.getWorldQuaternion(w);const rw=rq.clone().multiply(w);R[n]={b,l:b.quaternion.clone(),w:rw,wi:rw.clone().invert()}});return R}
+let avTmp=null;
+function avT(){if(!avTmp)avTmp={e:new THREE.Euler(),q:new THREE.Quaternion(),q2:new THREE.Quaternion(),x:new THREE.Vector3(1,0,0)};return avTmp}
+const FINGERS=['index','middle','ring','pinky'];
+/* P : {os:[x,y,z]} en degrés (axes du modèle), {'L:os':[x,y,z]} rotation locale ; C : poings {l,r} de 0 à 1 */
+function avApply(R,P,C){const T=avT();for(const n in R){const r=R[n],a=P[n],lo=P['L:'+n];r.b.quaternion.copy(r.l);
+  if(a){T.e.set(a[0]*D2R,a[1]*D2R,a[2]*D2R,'YXZ');T.q.setFromEuler(T.e);T.q2.copy(r.wi).multiply(T.q).multiply(r.w);r.b.quaternion.multiply(T.q2)}
+  if(lo){T.e.set(lo[0]*D2R,lo[1]*D2R,lo[2]*D2R,'XYZ');r.b.quaternion.multiply(T.q.setFromEuler(T.e))}}
+ if(C)['l','r'].forEach(s=>{const c=C[s]||0;if(!c)return;FINGERS.forEach(f=>[1,2,3].forEach(k=>{const r=R[`${f}_0${k}_${s}`];if(r)r.b.quaternion.multiply(T.q.setFromAxisAngle(T.x,(k===1?75:k===2?95:60)*c*D2R))}));
+  [2,3].forEach(k=>{const r=R[`thumb_0${k}_${s}`];if(r)r.b.quaternion.multiply(T.q.setFromAxisAngle(T.x,35*c*D2R))})})}
+const pAdd=(o,b,k)=>{if(!b||!k)return o;for(const n in b){const x=o[n]||(o[n]=[0,0,0]),y=b[n];x[0]+=y[0]*k;x[1]+=y[1]*k;x[2]+=y[2]*k}return o};
+const pMirror=p=>{const o={};for(const n in p){const a=p[n];o[n.replace(/_l$/,'_X').replace(/_r$/,'_l').replace(/_X$/,'_r')]=[a[0],-a[1],-a[2]]}return o};
+const pSym=p=>({...p,...pMirror(p)});
+const pArm=(ax,az,ty,ez)=>({upperarm_l:[ax,0,az],'L:upperarm_l':[0,ty,0],'L:lowerarm_l':[0,0,ez]});
+const POSES={
+ repos:pSym({...pArm(18,-48,-27,-10),thigh_l:[0,0,-2]}),
+ garde:pSym({...pArm(-29,-46,120,109),hand_l:[0,0,0],thigh_l:[-6,0,-5],calf_l:[10,0,0],spine_02:[4,0,0]}),
+ flex:pSym({...pArm(57,41,124,-94),spine_03:[-4,0,0]}),
+ salut:{...pSym({...pArm(18,-48,-27,-10),thigh_l:[0,0,-2]}),...pMirror(pArm(0,77,-114,-30)),head:[0,0,-4]},
+ victoire:pSym({...pArm(-16,100,25,-2),spine_03:[-6,0,0],head:[-10,0,0]}),
+ mains:pSym({...pArm(-14,-29,1,-64),thigh_l:[0,0,-2]}),
+ rire:pSym({...pArm(-10,-36,1,-70),spine_02:[12,0,0],head:[8,0,0]})
+};
+POSES.jab={...POSES.garde,...pArm(-78,-63,-28,-6),spine_02:[4,-14,0]};
+POSES.cross={...POSES.garde,...pMirror(pArm(-78,-63,-28,-6)),spine_02:[4,16,0]};
+
+/* ---------- actions ---------- */
+const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+const pulse=(t,a,b)=>sm((t-a)/.12)*(1-sm((t-b)/.14));
+const ACTS={
+ salut:{dur:2.8,say:()=>pick(['Salut ! 👋','Coucou !','Hey, content de te voir !']),f:t=>({w:{salut:1},c:{l:.25,r:0},m:{sourire:1,sourcils:.5*pulse(t,.2,1)},x:{'L:lowerarm_r':[0,0,-22*Math.sin(t*11)],hand_r:[0,0,-12*Math.sin(t*11+.6)]}})},
+ flex:{dur:3,say:()=>pick(['💪 Regarde-moi ces biceps !','Force et régularité !','On lâche rien 💪']),f:t=>({w:{flex:1},c:{l:1,r:1},m:{sourire:.9},x:{spine_03:[-3*Math.sin(t*6),0,0]}})},
+ garde:{dur:3.6,say:()=>pick(['🥊 En garde !','Jab, cross !','Protège ton menton 🥊']),f:t=>({w:{garde:1-pulse(t,1,1.35)-pulse(t,1.7,2.05)-pulse(t,2.4,2.75),jab:pulse(t,1,1.35)+pulse(t,2.4,2.75),cross:pulse(t,1.7,2.05)},c:{l:1,r:1},m:{sourire:.2,moue:.4},y:.012*Math.abs(Math.sin(t*7))})},
+ victoire:{dur:2.8,say:()=>pick(['🎉 Victoire !','Yesss ! 🎉','Trop fort !']),fx:1,f:t=>({w:{victoire:1},c:{l:.6,r:.6},m:{sourire:1,bouche:.55,sourcils:.6},y:t<1.8?Math.max(0,Math.sin(t*Math.PI*2.2))*.09:0})},
+ danse:{dur:7,say:()=>'🕺 Tu m\'as trouvé !',fx:1,f:t=>{const s=Math.sin(t*6.3),c2=Math.cos(t*6.3);return{w:{victoire:.5+.5*s,salut:.25-.25*s,repos:.25-.25*s},c:{l:.5,r:.5},m:{sourire:1,bouche:.3+.3*Math.abs(s)},y:Math.abs(Math.sin(t*6.3))*.05,yaw:Math.sin(t*1.6)*35,x:{pelvis:[0,0,8*s],spine_02:[0,0,-6*s],head:[0,0,6*c2]}}}},
+ rire:{dur:2.6,say:()=>pick(['Hé, ça chatouille ! 😂','Arrête, j\'suis chatouilleux 😆']),f:t=>({w:{rire:1},c:{l:.3,r:.3},m:{sourire:1,bouche:.4+.4*Math.abs(Math.sin(t*18)),cligne:.6},x:{spine_02:[4*Math.sin(t*20),0,0]}})},
+ baille:{dur:3.2,say:()=>'Il est tard… au lit ? 😴',f:t=>({w:{victoire:.75*pulse(t,.3,2.3)},c:{l:.2,r:.2},m:{bouche:pulse(t,.3,2.2),cligne:.8*pulse(t,.4,2.2),sourire:0}})},
+ hoche:{dur:1,f:t=>({w:{},m:{sourire:.8},x:{head:[10*Math.sin(t*Math.PI*2)*(1-t),0,0]}})},
+ respire:{dur:66,f:t=>{const ph=(t%10)/10,b=ph<.5?sm(ph*2):1-sm((ph-.5)*2);return{w:{mains:1},c:{l:.2,r:.2},m:{sourire:.3,cligne:.55},x:{spine_03:[-5*b,0,0],clavicle_l:[0,0,4*b],clavicle_r:[0,0,-4*b],head:[-4*b,0,0]},breath:b}}}
+};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- chargement ---------- */
+async function avFetch(id,meta,label){const key='av:'+id;let buf=null;const c=await idbGet('glb',key);if(c&&c.modified===meta.modified&&c.buf)buf=c.buf;
+ if(!buf){const CH=3*1024*1024,u=new Uint8Array(meta.size);let off=0;
+  while(off<meta.size){figMsg(`${label} ${Math.round(off/meta.size*100)} %`,off/meta.size*100);
+   let r,tries=0;for(;;){try{r=(await mcp.callTool('MoussHub','glb_chunk',{id,start:off,len:Math.min(CH,meta.size-off)})).payload;break}catch(e){if(++tries>=3)throw new Error('téléchargement interrompu')}}
+   const part=b64u8(r.b64);if(!part.length)throw new Error('morceau vide');u.set(part,off);off+=part.length}
+  buf=u.buffer;idbPut('glb',key,{modified:meta.modified,buf,name:meta.name});(await idbKeys('glb')).filter(k=>String(k).startsWith('av:')&&k!==key).forEach(k=>idbDel('glb',k))}
+ return buf}
+async function avLoad(){if(AV.ready||AV.loading||AV.missing)return;AV.loading=true;AV.err='';
+ try{if(!mcp)throw new Error('connexion Google indisponible');
+  const meta=(await mcp.callTool('MoussHub','avatar_meta',{})).payload||{};
+  if(!meta.id){AV.missing=true;throw new Error('missing')}
+  const buf=await avFetch(meta.id,meta,'Arrivée de ta figurine…');
+  figMsg('Préparation…',100);await new Promise(r=>setTimeout(r,20));
+  const g=await new Promise((ok,ko)=>new THREE.GLTFLoader().parse(buf,'',ok,ko));
+  avPrep(g.scene);AV.ready=true;figMsg('');figShowScan();avStyle();figPaint();AV.lastInt=performance.now();avLoop();
+  setTimeout(avGreet,500)}
+ catch(e){if(!AV.missing)AV.err='Figurine non chargée : '+(e&&e.message||e);figMsg('');if(!FG.sil)figBuildSil();figShowScan()}
+ finally{AV.loading=false;if(typeof render==='function')render()}}
+function avPrep(model){const root=new THREE.Group();root.add(model);
+ model.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const m=o.material;m.vertexColors=false;
+  if(/corps/.test(o.name))AV.body=o;else if(/short/.test(o.name))AV.short=o;else AV.eyes=o});
+ const b=AV.body,g=b.geometry,ca=g.attributes.color,n=g.attributes.position.count;
+ // zones : index rangé dans la couleur de sommet (R × 8)
+ AV.lab=new Uint8Array(n);const hm=new Float32Array(n);for(let i=0;i<n;i++){AV.lab[i]=ca?Math.round(ca.getX(i)*255/8):0;hm[i]=ca?Math.min(1,Math.max(0,(ca.getY(i)-.15)/.7)):0}if(ca)g.deleteAttribute('color');g.setAttribute('hairm',new THREE.BufferAttribute(hm,1));
+ // voisinage (sommets fusionnés aux coutures) pour adoucir les surlignages
+ const P=g.attributes.position,map=new Map(),canon=new Int32Array(n);let nc=0;
+ for(let i=0;i<n;i++){const k=Math.round(P.getX(i)*2e3)+','+Math.round(P.getY(i)*2e3)+','+Math.round(P.getZ(i)*2e3);let c=map.get(k);if(c===undefined){c=nc++;map.set(k,c)}canon[i]=c}
+ const nb=Array.from({length:nc},()=>new Set()),ix=g.index.array;for(let t=0;t<ix.length;t+=3){const a=canon[ix[t]],b2=canon[ix[t+1]],c=canon[ix[t+2]];nb[a].add(b2).add(c);nb[b2].add(a).add(c);nb[c].add(a).add(b2)}
+ AV.canon=canon;AV.nc=nc;AV.adj=nb.map(s=>Int32Array.from(s));
+ // sommet représentatif de chaque zone (le plus proche du centre)
+ const sum={};for(let i=0;i<n;i++){const z=AV.lab[i];if(!z)continue;const s=sum[z]||(sum[z]=[0,0,0,0]);s[0]+=P.getX(i);s[1]+=P.getY(i);s[2]+=P.getZ(i);s[3]++}
+ for(const z in sum){const s=sum[z],c=[s[0]/s[3],s[1]/s[3],s[2]/s[3]];let best=-1,bd=1e9;for(let i=0;i<n;i++)if(AV.lab[i]==z){const d=(P.getX(i)-c[0])**2+(P.getY(i)-c[1])**2+(P.getZ(i)-c[2])**2+(P.getZ(i)<0?.002:0);if(d<bd){bd=d;best=i}}AV.rep[AV_ZL[z]]=best}
+ AV.tint=new THREE.BufferAttribute(new Float32Array(n*4),4);g.setAttribute('tint',AV.tint);
+ const m=b.material;m.metalness=0;m.envMapIntensity=.55;AV.mat=m;
+ m.userData.u={uSkin:{value:new THREE.Vector3(1,1,1)},uHair:{value:new THREE.Vector3(1,1,1)},uShave:{value:0}};
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,m.userData.u);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 tint;\nattribute float hairm;\nvarying vec4 vTint;\nvarying float vHair;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTint=tint;vHair=hairm;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vTint;\nvarying float vHair;\nuniform vec3 uSkin;\nuniform vec3 uHair;\nuniform float uShave;')
+   .replace('#include <map_fragment>',`#include <map_fragment>
+ float hm=smoothstep(.2,.8,vHair);
+ diffuseColor.rgb*=mix(uSkin,mix(uHair,uSkin*3.2,uShave),hm);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vTint.rgb,vTint.a*.62);`)
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vTint.rgb*vTint.a*.28;')};
+ m.customProgramCacheKey=()=>'mh-avatar';m.needsUpdate=true;
+ if(AV.eyes){AV.eyes.material.roughness=.12;AV.eyes.material.envMapIntensity=1}
+ if(AV.short){AV.short.material.roughness=.85;AV.short.material.metalness=0}
+ AV.R=avRig(model);AV.morph=b.morphTargetDictionary||{};AV.root=root;AV.model=model;
+ FG.scene.add(root);avPose(0)}
+/* teint, cheveux, short, silhouette (taille, poids, muscles) */
+const lin=h=>{const c=new THREE.Color(h);return new THREE.Vector3(c.r,c.g,c.b)};
+function avStyle(){if(!AV.ready)return;const cfg=figCfg(),u=AV.mat.userData.u,base=lin('#c78a60'),hb=lin('#16110f');
+ if(cfg.skinAv){const t=lin(cfg.skinAv);u.uSkin.value.set(t.x/base.x,t.y/base.y,t.z/base.z)}else u.uSkin.value.set(1,1,1);
+ const hc=lin(cfg.hc||'#1d1612'),cl=v=>Math.min(14,v);u.uHair.value.set(cl(hc.x/hb.x),cl(hc.y/hb.y),cl(hc.z/hb.z));u.uShave.value=cfg.hair==='crane'?1:cfg.hair==='rase'?.55:0;
+ if(AV.short)AV.short.material.color.set(cfg.short||'#2e4a7d');
+ const bmi=cfg.w/((cfg.h/100)**2),b=+cfg.b||3,set=(k,v)=>{const i=AV.morph[k];if(i==null)return;[AV.body,AV.short].forEach(o=>{if(o&&o.morphTargetInfluences&&o.morphTargetDictionary&&o.morphTargetDictionary[k]!=null)o.morphTargetInfluences[o.morphTargetDictionary[k]]=v})};
+ set('lourd',Math.max(0,Math.min(1,(bmi-24.5)/7)));set('fin',Math.max(0,Math.min(1,(22.5-bmi)/4.5)));set('muscle',Math.max(0,Math.min(1,(b-3)/2)));set('sec',Math.max(0,Math.min(1,(3-b)/2)));
+ const s=(+cfg.h||178)/181;AV.model.scale.setScalar(s);figReq()}
+function avMorph(k,v){const set=o=>{if(o&&o.morphTargetDictionary&&o.morphTargetDictionary[k]!=null)o.morphTargetInfluences[o.morphTargetDictionary[k]]=v};set(AV.body);set(AV.short)}
+
+/* ---------- animation ---------- */
+function avPose(now){const R=AV.R;if(!R)return;const t=now/1000,W={repos:1};let C={l:.25,r:.25},M={sourire:AV.smile,bouche:0,cligne:0,sourcils:0,moue:0},X={},y=0,yaw=0;
+ // respiration et petits mouvements naturels
+ const br=Math.sin(t*2*Math.PI/4.4);pAdd(X,{spine_03:[-1.4*br,0,0],clavicle_l:[0,0,.8*br],clavicle_r:[0,0,-.8*br],pelvis:[0,0,1.1*Math.sin(t*.45)],spine_01:[0,0,-.9*Math.sin(t*.45)],head:[1.2*Math.sin(t*.7),0,.8*Math.sin(t*.33)]},1);
+ // la tête suit l'appareil photo (donc toi)
+ const cp=FG.cam.position,az=Math.atan2(cp.x,cp.z)/D2R,el=Math.atan2(cp.y-1.55,Math.hypot(cp.x,cp.z))/D2R,tgt=Math.abs(az)<110?Math.max(-38,Math.min(38,az*.55)):0;
+ AV.look+=(tgt-AV.look)*.08;AV.lookX+=(Math.max(-15,Math.min(15,-el*.5))-AV.lookX)*.08;pAdd(X,{head:[AV.lookX*.6,AV.look*.6,0],neck_01:[AV.lookX*.4,AV.look*.4,0]},1);
+ // clignement
+ if(now>AV.blinkAt){AV.blinkT=now;AV.blinkAt=now+2200+Math.random()*3800}const bt=(now-AV.blinkT)/1000;M.cligne=bt<.16?Math.sin(bt/.16*Math.PI):0;
+ // parole (bulle)
+ if(now<AV.talkUntil)M.bouche=.25+.25*Math.sin(t*22)*Math.sin(t*7.3);
+ let br2=null;
+ if(AV.act){const a=AV.act,lt=(now-a.t0)/1000;if(lt>=a.dur){AV.act=null;if(a.done)a.done()}else{const k=Math.min(sm(lt/.35),sm((a.dur-lt)/.4)),r=a.f(lt);
+   W.repos=1-k;for(const p in r.w){W[p]=(W[p]||0)+r.w[p]*k}C={l:C.l+((r.c||{}).l??C.l)*k-C.l*k,r:C.r+((r.c||{}).r??C.r)*k-C.r*k};
+   for(const mk in r.m||{})M[mk]=M[mk]*(1-k)+r.m[mk]*k;pAdd(X,r.x,k);y=(r.y||0)*k;yaw=(r.yaw||0)*k;if(r.breath!=null)br2=r.breath}}
+ const P={};for(const p in W)pAdd(P,POSES[p],W[p]);pAdd(P,X,1);avApply(R,P,C);
+ for(const mk in M)avMorph(mk,Math.max(0,Math.min(1,M[mk]||0)));
+ AV.model.position.y=y;AV.model.rotation.y=yaw*D2R;AV.breath=br2}
+function avLoop(){if(AV.raf)return;let last=0;const step=now=>{AV.raf=0;if(!AV.ready)return;
+  const idle=!AV.act&&now-AV.lastInt>45000,vis=FG.vis&&FG.canvas&&FG.canvas.isConnected&&!document.hidden&&FG.mode!=='scan';
+  if(vis&&!idle&&now-last>(IS_MOB?33:16)){last=now;avPose(now);avBreathUI();figDrawNow()}
+  AV.raf=requestAnimationFrame(step)};AV.raf=requestAnimationFrame(step)}
+function avWake(){AV.lastInt=performance.now()}
+function avDo(k,opt={}){if(!AV.ready)return false;const a=ACTS[k];if(!a)return false;avWake();
+ if(AV.act&&AV.act.k==='respire'&&k!=='respire')avBreathEnd();
+ AV.act={k,t0:performance.now(),dur:opt.dur||a.dur,f:a.f,done:opt.done};if(a.say&&!opt.quiet)avSay(a.say());if(a.fx)confetti(document.getElementById('fig-host'),70);return true}
+function avSay(t,ms){const el=document.getElementById('fig-bub');if(!el)return;el.textContent=t;el.hidden=false;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
+ AV.talkUntil=performance.now()+Math.min(1600,400+t.length*45);clearTimeout(AV.bubT);AV.bubT=setTimeout(()=>{el.hidden=true},ms||Math.max(2600,t.length*80));
+ if(pm().voice&&'speechSynthesis'in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,''));u.lang='fr-FR';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}}
+function avGreet(){if(AV.greeted||!AV.ready)return;AV.greeted=true;const h=new Date().getHours();
+ if(h>=23||h<5){avDo('baille');return}
+ const msg=h<11?'Bonjour ! Belle journée qui commence ☀️':h<14?'Salut ! Bon appétit 🍽️':h<18?'Hey ! On avance bien aujourd\'hui ?':'Bonsoir ! Fier de ta journée ? 🌙';
+ const q=typeof questsToday==='function'?questsToday():[],left=q.filter(x=>!x.done);
+ avDo('salut',{quiet:true});avSay(left.length?msg+' Encore '+left.length+' quête'+(left.length>1?'s':'')+' aujourd\'hui.':msg+' Toutes tes quêtes sont faites 🎉')}
+/* respiration guidée (cohérence cardiaque 5 s / 5 s, 6 cycles) */
+function avBreath(){if(AV.act&&AV.act.k==='respire'){AV.act=null;avBreathEnd();return}
+ avDo('respire',{done:()=>{avBreathEnd();avSay('Bravo, une minute de calme 🌿');if(typeof breathDone==='function')breathDone()}});const el=document.getElementById('fig-breath');if(el)el.hidden=false;}
+function avBreathEnd(){const el=document.getElementById('fig-breath');if(el)el.hidden=true}
+function avBreathUI(){const el=document.getElementById('fig-breath');if(!el||el.hidden)return;const b=AV.breath;if(b==null){el.hidden=true;return}
+ const a=AV.act,lt=a?(performance.now()-a.t0)/1000:0,ph=(lt%10)/10;el.querySelector('i').style.transform=`scale(${.55+.45*b})`;el.querySelector('b').textContent=ph<.5?'Inspire…':'Expire…';el.querySelector('small').textContent=Math.max(0,Math.ceil(a.dur-lt))+' s'}
+
+/* ---------- zones : sélection et carte de chaleur (teinte douce sur la peau) ---------- */
+function avPaint(){if(!AV.ready)return;const n=AV.lab.length,nc=AV.nc,canon=AV.canon,hv=FG.heat?muscleSets(7):null,sel=FG.sel,grp=SZ_GROUP[sel]||[];
+ const cr=new Float32Array(nc*4),cs=new THREE.Color(),hs={},selC=new THREE.Color('#ffb347');
+ for(let i=0;i<n;i++){const z=AV_ZL[AV.lab[i]],c=canon[i]*4;if(!z)continue;let a=0;
+  if(sel&&(z===sel||grp.includes(z))){cs.copy(selC);a=/head|face|mouth/.test(z)?.55:.85}else if(hv&&MU[z]&&hv[z]){cs.set(hs[z]||(hs[z]=heatCol(hv[z])));a=.85}
+  if(a){cr[c]=cs.r*a;cr[c+1]=cs.g*a;cr[c+2]=cs.b*a;cr[c+3]=a}}
+ // deux passes de lissage
+ let A=cr;for(let it=0;it<3;it++){const B=new Float32Array(nc*4);for(let v=0;v<nc;v++){const nb=AV.adj[v];let r=A[v*4]*2,g=A[v*4+1]*2,b=A[v*4+2]*2,a=A[v*4+3]*2,k=2;for(let j=0;j<nb.length;j++){const o=nb[j]*4;r+=A[o];g+=A[o+1];b+=A[o+2];a+=A[o+3];k++}B[v*4]=r/k;B[v*4+1]=g/k;B[v*4+2]=b/k;B[v*4+3]=a/k}A=B}
+ const T=AV.tint.array;for(let i=0;i<n;i++){const c=canon[i]*4,a=A[c+3];T[i*4]=a?A[c]/a:0;T[i*4+1]=a?A[c+1]/a:0;T[i*4+2]=a?A[c+2]/a:0;T[i*4+3]=a}AV.tint.needsUpdate=true;figReq()}
+function avPick(e){if(!AV.ready)return null;const rc=figRay(e),h=rc.intersectObject(AV.body,false);if(!h.length)return{none:true};const f=h[0].face,z=AV_ZL[AV.lab[f.a]]||AV_ZL[AV.lab[f.b]]||AV_ZL[AV.lab[f.c]]||'';return{zone:z,v:f.a,point:h[0].point}}
+function avZonePos(z,out){const v=FG.selV!=null&&AV_ZL[AV.lab[FG.selV]]===z?FG.selV:AV.rep[z]??AV.rep[(SZ_GROUP[z]||[])[0]];if(v==null||v<0)return null;out.fromBufferAttribute(AV.body.geometry.attributes.position,v);AV.body.boneTransform(v,out);return out.applyMatrix4(AV.body.matrixWorld)}
+
+/* ---------- confettis ---------- */
+function confetti(host,n=80){host=host||document.body;const cv=document.createElement('canvas'),r=host.getBoundingClientRect(),fixed=host===document.body;cv.className='confetti'+(fixed?' fix':'');
+ const W=fixed?innerWidth:r.width,H=fixed?innerHeight:r.height;cv.width=W*Math.min(2,devicePixelRatio||1);cv.height=H*Math.min(2,devicePixelRatio||1);cv.style.width=W+'px';cv.style.height=H+'px';host.append(cv);
+ const x=cv.getContext('2d'),k=cv.width/W,cols=['#ff6b6b','#ffd166','#06d6a0','#4cc9f0','#b388ff','#ff9f1c'],P=Array.from({length:n},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.55,vx:(Math.random()-.5)*9,vy:-6-Math.random()*8,r:Math.random()*6.28,vr:(Math.random()-.5)*.4,c:pick(cols),s:4+Math.random()*5}));
+ const t0=performance.now();const f=now=>{const dt=now-t0;x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,W,H);P.forEach(p=>{p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.globalAlpha=Math.max(0,1-dt/2600);x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+  if(dt<2600)requestAnimationFrame(f);else cv.remove()};requestAnimationFrame(f)}
+
+/* ---------- ciel selon l'heure ---------- */
+function skyNow(){const h=new Date().getHours()+new Date().getMinutes()/60;return h>=21.5||h<5.5?'nuit':h<9?'matin':h<17.5?'jour':'soir'}
+const SKY={matin:{hs:'#ffe6d5',hg:'#c9b8a6',k:'#ffe2c4',ki:1.35,ex:1.05},jour:{hs:'#e8f4ff',hg:'#b8b0a0',k:'#fff6e8',ki:1.45,ex:1.05},soir:{hs:'#ffd6c0',hg:'#a89080',k:'#ffc58f',ki:1.3,ex:1.05},nuit:{hs:'#aebcff',hg:'#4a4560',k:'#dfe6ff',ki:1.15,ex:1.1}};
+function figSky(){if(!FG.r)return;const s=SKY[(typeof ui!=='undefined'&&ui.skyOv)||skyNow()],L=FG.L;if(!L)return;L.hemi.color.set(s.hs);L.hemi.groundColor.set(s.hg);L.key.color.set(s.k);L.key.intensity=s.ki;FG.r.toneMappingExposure=s.ex;
+ if(AV.disco>performance.now()){const c=new THREE.Color().setHSL((performance.now()/900)%1,.8,.6);L.hemi.color.copy(c);L.rim.color.copy(c)}else L.rim.color.set('#cfe0ff')}

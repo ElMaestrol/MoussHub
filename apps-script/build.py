@@ -16,7 +16,7 @@ icon = base64.b64encode(open(os.path.join(root, 'icon-192.png'), 'rb').read()).d
 html = re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n?', '', html)
 # Section « Développement perso » : code dans perso/, inséré dans le script et le style principaux
 pdir = os.path.join(root, 'perso')
-pjs = '\n'.join(open(os.path.join(pdir, f), encoding='utf-8').read() for f in ('data.js', 'fig.js', 'perso.js'))
+pjs = '\n'.join(open(os.path.join(pdir, f), encoding='utf-8').read() for f in ('data.js', 'fig.js', 'avatar.js', 'perso.js'))
 pcss = open(os.path.join(pdir, 'perso.css'), encoding='utf-8').read()
 assert html.count('/*@@PERSO@@*/') == 1 and html.count('/*@@PERSOCSS@@*/') == 1, 'repères perso introuvables'
 assert '</script' not in pjs.lower(), 'perso : </script> interdit dans le code'

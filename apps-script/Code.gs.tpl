@@ -268,6 +268,16 @@ function glbMeta(id) {
   return JSON.stringify({ id: id, name: f.getName(), size: f.getSize(), modified: f.getLastUpdated().toISOString() });
 }
 
+/* Figurine réaliste : fichier « MoussHub – figurine.glb », cherché d'abord dans le dossier MoussHub. */
+function avatarMeta() {
+  const name = 'MoussHub – figurine.glb';
+  let f = null;
+  try { const it = dataFolder_().getFilesByName(name); while (it.hasNext()) { const x = it.next(); if (!x.isTrashed()) { f = x; break; } } } catch (e) { /* dossier introuvable */ }
+  if (!f) { const it = DriveApp.searchFiles("title = '" + name + "' and trashed = false"); if (it.hasNext()) f = it.next(); }
+  if (!f) return JSON.stringify({});
+  return JSON.stringify({ id: f.getId(), name: f.getName(), size: f.getSize(), modified: f.getLastUpdated().toISOString() });
+}
+
 /* Un morceau du fichier, en base64 (les échanges avec la page passent mieux en petits morceaux). */
 function glbChunk(id, start, len) {
   start = Math.max(0, +start || 0); len = Math.min(4 * 1024 * 1024, Math.max(1, +len || 0));
@@ -336,7 +346,11 @@ function moodleEvents(url) {
     const get = k => { const m = new RegExp('^' + k + '(?:;[^:\\r\\n]*)?:(.*)$', 'm').exec(b); return m ? m[1].trim() : ''; };
     const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z?))?/.exec(get('DTSTART'));
     if (!m) return;
-    const d = m[7] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+    // heure UTC (« Z »), sinon heure locale du fuseau indiqué (TZID) ou de Paris, quel que soit le fuseau du script
+    const tz = (/^DTSTART;[^:\r\n]*TZID=("?)([^;:"\r\n]+)\1/m.exec(b) || [])[2] || 'Europe/Paris';
+    let d;
+    if (m[7]) d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]));
+    else { try { d = Utilities.parseDate(m[1] + '-' + m[2] + '-' + m[3] + ' ' + (m[4] || '00') + ':' + (m[5] || '00'), tz, 'yyyy-MM-dd HH:mm'); } catch (e) { d = Utilities.parseDate(m[1] + '-' + m[2] + '-' + m[3] + ' ' + (m[4] || '00') + ':' + (m[5] || '00'), 'Europe/Paris', 'yyyy-MM-dd HH:mm'); } }
     if (d.getTime() < now - 2 * 864e5 || d.getTime() > now + 90 * 864e5) return;
     out.push({ uid: get('UID'), t: unesc(get('SUMMARY')), cat: unesc(get('CATEGORIES')), start: d.toISOString() });
   });

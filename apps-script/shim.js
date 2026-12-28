@@ -97,6 +97,7 @@ const TOOLS = {
   'Google Calendar/delete_series': i => run('calSeriesDelete', i.id),
   'MoussHub/glb_list': () => run('glbList'),
   'MoussHub/glb_meta': i => run('glbMeta', i.id),
+  'MoussHub/avatar_meta': () => run('avatarMeta'),
   'MoussHub/glb_chunk': i => run('glbChunk', i.id, i.start, i.len),
   'MoussHub/export_csv': i => run('exportCsv', JSON.stringify(i.files))
 };

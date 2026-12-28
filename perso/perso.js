@@ -1,7 +1,7 @@
 /* ================= Développement perso : vues et logique ================= */
 const PD=(window.MH_PERSO&&window.MH_PERSO.persoDefaults)||{};
 const DOW=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'],DOWL=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
-function pm(){return{mode:'sil',goal:{cours:2,travail:3},cardio:90,budget:0,chrono:false,cardioRem:true,slots:PD.slots||[],skip:[],wk:{},prog:'tpl-fb2',rest:90,...(S.pset.main||{})}}
+function pm(){return{mode:'avatar',goal:{cours:2,travail:3},cardio:90,budget:0,chrono:false,cardioRem:true,slots:PD.slots||[],skip:[],wk:{},prog:'tpl-fb2',rest:90,...(S.pset.main||{})}}
 function putMain(o){put('pset','main',{...clone(S.pset.main),...o})}
 const today=()=>dkey(new Date());
 const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isNaN(n)?null:n};
@@ -62,31 +62,50 @@ const PT=[['salle','Salle'],['boxe','Boxe / MMA'],['cardio','Cardio'],['skin','S
 const ZONE_TAB={face:'skin',mouth:'diction',coeur:'cardio',head:'habits',fists:'boxe'};
 function vPerso(r){if(r==='p-live')return vLive();if(r==='p-reglages')return vPReglages();if(r.startsWith('p-exo-'))return vExo(r.slice(6));if(r.startsWith('p-mu-'))return vMuscle(r.slice(5));if(r.startsWith('p-prog-'))return vProg(r.slice(7));if(r.startsWith('p-ws-'))return vWs(r.slice(5));
  const st=pm(),tab=ui.ptab||'salle',lv=liveSess(),wt=weekType(),goal=+st.goal[wt.t]||0,nw=weekCount('pws'),cm=cardioWeek(),cd=cardioDue();
- const rs=routineStreak();
- return`<div class="top"><div><h1>Perso</h1><small>Développement perso</small></div><a href="#p-reglages" class="btn g s" style="text-decoration:none">Réglages</a></div>
+ const rs=routineStreak(),xp=xpInfo(),Q=questsToday(),nq=Q.filter(q=>q.done).length;
+ return`<div class="top"><div><h1>Perso</h1><small>${esc(heroLine())}</small></div><a href="#p-reglages" class="btn g s" style="text-decoration:none">Réglages</a></div>
  ${lv?`<a href="#p-live" class="pbanner" style="text-decoration:none"><b>Séance en cours</b><span>${esc(liveTitle(lv))} · commencée à ${hm(new Date(lv.start))}</span><span class="btn s">Reprendre</span></a>`:''}
  ${cd?`<div class="pbanner warn" data-a="ptab" data-v="cardio"><b>🏃 ${esc(cd)}</b></div>`:''}
- <div class="pwk">
-  <button class="pk" data-a="ptab" data-v="salle"><small>Salle · semaine de ${wt.t}${wt.unk?' (?)':''}</small><b>${nw}/${goal}</b><span class="pdots2">${[...Array(Math.max(goal,nw))].map((_,i)=>`<i class="${i<nw?'on':''}"></i>`).join('')}</span></button>
-  <button class="pk" data-a="ptab" data-v="cardio"><small>Cardio cette semaine</small><b>${cm}<span class="mut" style="font-size:14px"> / ${+st.cardio||0} min</span></b></button>
-  <button class="pk" data-a="ptab" data-v="skin"><small>Routine skincare</small><b>${rs?'🔥 '+rs+' j':'–'}</b></button>
-  ${nextComp()?`<button class="pk" data-a="ptab" data-v="boxe"><small>${esc(nextComp().org||'Compétition')}</small><b>J-${dayDiff(parseD(nextComp().d))}</b></button>`:''}
+ <div class="phero">
+  ${figCard()}
+  <div class="pside">
+   <section class="card plvl" data-a="ptroph"><div class="lvb"><span class="lvn">${xp.lv}</span><div><b>${esc(xp.title)}</b><small>${xp.xp.toLocaleString('fr-FR')} XP · encore ${xp.next.toLocaleString('fr-FR')} pour le niveau ${xp.lv+1}</small></div></div><div class="xpbar"><i style="width:${xp.pct}%"></i></div></section>
+   <section class="card pquest"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Quêtes du jour</h2><small class="${nq===Q.length?'okc':''}">${nq}/${Q.length}</small></div>
+    ${Q.map(q=>`<button class="qrow ${q.done?'on':''}" ${q.tab?`data-a="ptab" data-v="${q.tab}"`:q.act?`data-a="${q.act}"`:''}><i>${q.done?'✓':q.ic}</i><span><b>${esc(q.t)}</b>${q.sub?`<small>${esc(q.sub)}</small>`:''}</span><em>+${q.xp}</em></button>`).join('')}
+    ${nq===Q.length&&Q.length?'<p class="qall">🎉 Toutes les quêtes sont faites. Bravo !</p>':''}</section>
+   <div class="pwk">
+    <button class="pk" data-a="ptab" data-v="salle"><small>Salle · sem. de ${wt.t}${wt.unk?' (?)':''}</small><b>${nw}/${goal}</b><span class="pdots2">${[...Array(Math.max(goal,nw))].map((_,i)=>`<i class="${i<nw?'on':''}"></i>`).join('')}</span></button>
+    <button class="pk" data-a="ptab" data-v="cardio"><small>Cardio</small><b>${cm}<span class="mut" style="font-size:14px"> / ${+st.cardio||0} min</span></b></button>
+    <button class="pk" data-a="ptab" data-v="skin"><small>Skincare</small><b>${rs?'🔥 '+rs+' j':'–'}</b></button>
+    ${nextComp()?`<button class="pk" data-a="ptab" data-v="boxe"><small>${esc(nextComp().org||'Compétition')}</small><b>J-${dayDiff(parseD(nextComp().d))}</b></button>`:`<button class="pk" data-a="ptroph"><small>Trophées</small><b>🏆 ${trophies().filter(t=>t.ok).length}/${trophies().length}</b></button>`}
+   </div>
+  </div>
  </div>
- ${figCard()}
- <div class="ptabs" id="ptabs" role="tablist">${PT.map(([k,n])=>`<button class="chip ${tab===k?'on':''}" data-a="ptab" data-v="${k}" role="tab" aria-selected="${tab===k}">${n}</button>`).join('')}</div>
+ ${ui.ptroph?trophyPanel():''}
+ <div class="ptabs" id="ptabs" role="tablist">${PT.map(([k,n])=>`<button class="chip ${tab===k?'on':''}" data-a="ptab" data-v="${k}" role="tab" aria-selected="${tab===k}">${PTI[k]} ${n}</button>`).join('')}</div>
  <div id="ptab">${({salle:tabSalle,boxe:tabBoxe,cardio:tabCardio,skin:tabSkin,diction:tabDiction,achats:tabAchats,habits:tabHabits}[tab]||tabSalle)()}</div>`}
+const PTI={salle:'🏋️',boxe:'🥊',cardio:'🏃',skin:'🧴',diction:'🗣️',achats:'🛍️',habits:'✅'};
 
 /* ---------- carte figurine ---------- */
 const use3D=()=>!ui.p2d&&hasWebGL()&&!FG.lost;
-function figCard(){const st=pm(),mode=ui.fmode||st.mode||'sil',scan=mode==='scan',g3=use3D()&&FG.ok,cal=FG.cal&&scan&&g3;
+const curMode=()=>{const m=ui.fmode||pm().mode||'avatar';return m==='scan'?'scan':'avatar'};
+function figCard(){const st=pm(),scan=curMode()==='scan',g3=use3D()&&FG.ok,cal=FG.cal&&scan&&g3,sky=ui.skyOv||skyNow();
  return`<section class="card figc">
- <div class="figbar"><div class="seg" role="group" aria-label="Mode" style="margin:0"><button class="${!scan?'on':''}" data-a="pfmode" data-v="sil">Silhouette</button><button class="${scan?'on':''}" data-a="pfmode" data-v="scan">Mon scan</button></div>
- <div class="row" style="gap:6px">${g3?`<button class="btn g s" data-a="pfview" data-v="front">Face</button><button class="btn g s" data-a="pfview" data-v="back">Dos</button><button class="btn g s" data-a="pfview" data-v="reset" aria-label="Recentrer">Recentrer</button>`:`<button class="btn g s" data-a="pf2v" data-v="${ui.f2v==='back'?'front':'back'}">${ui.f2v==='back'?'Face':'Dos'}</button>`}
- ${!scan?`<button class="btn s ${ui.pheat?'':'g'}" data-a="pheat">Chaleur</button>`:''}${scan&&g3&&FG.scan?`<button class="btn g s" data-a="pcal">${cal?'Fermer':'Calibrer'}</button>`:''}</div></div>
- ${scan&&!st.glb?`<div class="empty" style="margin:10px 0">Aucun scan choisi. Scanne-toi avec Scaniverse ou Polycam (gratuits), exporte en <b>.glb</b> (20 Mo max conseillés), mets le fichier dans ton dossier Drive « MoussHub », puis choisis-le dans <a href="#p-reglages">Réglages</a>.</div>`:''}
+ <div class="fighost ${g3?'':'d2'}" id="fig-host" data-sky="${sky}">
+  <div class="sky" aria-hidden="true"><i class="sun" data-a="psky"></i><i class="cl c1"></i><i class="cl c2"></i><i class="cl c3"></i><i class="stars"></i></div>
+  ${g3?'<div id="fig-msg" class="figmsg" hidden></div>':(!scan||!st.glb?figSVG(ui.f2v||'front',ui.pheat,ui.pzone):'')}
+  <div class="figtop">${st.glb?`<div class="seg mini" role="group" aria-label="Figurine"><button class="${!scan?'on':''}" data-a="pfmode" data-v="avatar">Avatar</button><button class="${scan?'on':''}" data-a="pfmode" data-v="scan">Mon scan</button></div>`:'<span></span>'}
+   <div class="row" style="gap:6px">${!scan?`<button class="fbtn ${ui.pheat?'on':''}" data-a="pheat" title="Carte de chaleur : séries des 7 derniers jours">🔥 Chaleur</button>`:''}${scan&&g3&&FG.scan?`<button class="fbtn" data-a="pcal">${cal?'Fermer':'Calibrer'}</button>`:''}${!g3?`<button class="fbtn" data-a="pf2v" data-v="${ui.f2v==='back'?'front':'back'}">${ui.f2v==='back'?'Face':'Dos'}</button>`:''}</div></div>
+  ${g3?`<div class="figzoom"><button class="fbtn" data-a="pzoom" data-v="in" aria-label="Zoomer">+</button><button class="fbtn" data-a="pzoom" data-v="out" aria-label="Dézoomer">−</button><button class="fbtn" data-a="pfview" data-v="reset" aria-label="Recentrer">⟲</button></div>
+  <div id="fig-bub" class="figbub" hidden></div>
+  <div id="fig-breath" class="figbreath" hidden><i></i><b>Inspire…</b><small></small></div>`:''}
+  ${g3&&!scan?`<div class="figact">${[['salut','👋','Salut'],['flex','💪','Flex'],['garde','🥊','Garde'],['victoire','🎉','Victoire'],['respire','🌬️','Respirer']].map(([k,i,n])=>`<button data-a="pact" data-v="${k}"><span>${i}</span>${n}</button>`).join('')}</div>`:''}
+ </div>
+ ${scan&&!st.glb?`<div class="empty" style="margin:10px 0">Aucun scan choisi.</div>`:''}
  ${FG.err&&scan?`<p class="perr">${esc(FG.err)} <button class="btn x s" data-a="pscanretry">Réessayer</button></p>`:''}
- ${scan&&!g3&&st.glb?pNotice(use3D()?'Chargement du moteur 3D…':'La 3D n\'est pas disponible sur cet appareil : le scan ne peut pas s\'afficher. La silhouette 2D reste utilisable.'):''}
- <div class="fighost ${g3?'':'d2'}" id="fig-host">${g3?'<div id="fig-msg" class="figmsg" hidden></div>':(!scan||!st.glb?figSVG(ui.f2v||'front',ui.pheat,ui.pzone):'')}</div>
+ ${!scan&&AV.missing&&g3?pNotice('Figurine réaliste introuvable : ajoute le fichier « '+AV_NAME+' » dans ton dossier Drive MoussHub (voir les étapes d\'installation). Silhouette simple affichée en attendant.'):''}
+ ${!scan&&AV.err&&g3?`<p class="perr">${esc(AV.err)} <button class="btn x s" data-a="pavretry">Réessayer</button></p>`:''}
+ ${scan&&!g3&&st.glb?pNotice(use3D()?'Chargement du moteur 3D…':'La 3D n\'est pas disponible sur cet appareil : le scan ne peut pas s\'afficher.'):''}
  ${ui.pheat&&!scan?`<div class="heatleg"><small>Séries sur 7 jours :</small>${HEAT.map(([,c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>`:''}
  ${cal?calPanel():`<div id="pzone">${zonePanel()}</div>`}
  ${FG.libErr?pNotice('Le moteur 3D n\'a pas pu être chargé (réseau). Silhouette 2D affichée.'):''}
@@ -100,7 +119,7 @@ function calPanel(){const d=FG.calDraft||{z:{}},k=FG.calKey,v=d.z[k]||{x:0,y:1,z
  <div class="row"><button class="btn g s" data-a="porient" data-v="ry">Pivoter de 90°</button><button class="btn g s" data-a="porient" data-v="rx">Redresser (90°)</button><button class="btn x s" data-a="pcalreset">Placement auto</button><span style="flex:1"></span><button class="btn g s" data-a="pcal">Annuler</button><button class="btn s" data-a="pcalsave">Enregistrer</button></div></div>`}
 
 /* ---------- panneau de la zone touchée ---------- */
-function zonePanel(){const z=ui.pzone;if(!z)return`<p class="mut" style="font-size:14px;margin:8px 0 0">Touche une zone : un muscle pour ses exercices, le visage, la bouche, la tête, le cœur ou les poings pour leur rubrique. ${FG.ok&&use3D()?'Double-touche pour zoomer.':''}</p>`;
+function zonePanel(){const z=ui.pzone;if(!z)return`<p class="mut" style="font-size:14px;margin:8px 0 0">${FG.ok&&use3D()?'Fais-le tourner du doigt, touche un muscle pour ses exercices, ou le visage, la bouche, la tête, le cœur, les poings pour leur rubrique. Double-touche pour zoomer.':'Touche une zone : un muscle pour ses exercices, le visage, la bouche, la tête, le cœur ou les poings pour leur rubrique.'}</p>`;
  if(SZ_GROUP[z])return`<div class="pz"><b>${esc(SZ_NAMES[z])}</b><div class="chips" style="margin-top:8px">${SZ_GROUP[z].map(m=>`<button class="chip" data-a="pzone" data-z="${m}">${esc(MU[m])}</button>`).join('')}</div></div>`;
  if(ZONE_TAB[z]){const t=ZONE_TAB[z],sum={skin:()=>{const r=routineToday();return`Routine : matin ${r.m.done}/${r.m.n}, soir ${r.s.done}/${r.s.n}`},diction:()=>`${dictStreak()?'Série : '+dictStreak()+' j':'Pas encore de séance'}`,cardio:()=>`${cardioWeek()} / ${pm().cardio} min cette semaine`,habits:()=>{const h=habToday();return`${h.filter(x=>x.done).length}/${h.length} habitudes faites aujourd'hui`},boxe:()=>{const n=nextComp();return n?`Prochaine compétition dans ${dayDiff(parseD(n.d))} j`:'Séances et compétitions'}}[t]();
   return`<div class="pz"><b>${esc(ZN[z])}</b><small>${esc(sum)}</small><button class="btn s" data-a="ptab" data-v="${t}">Ouvrir</button></div>`}
@@ -114,9 +133,13 @@ function zonePanel(){const z=ui.pzone;if(!z)return`<p class="mut" style="font-si
 function persoZone(z){ui.pzone=z;if(ZONE_TAB[z]&&false)ui.ptab=ZONE_TAB[z];const el=document.getElementById('pzone');if(el)el.innerHTML=zonePanel();else if(!FG.ok)render(true)}
 
 /* ---------- après chaque rendu ---------- */
-function persoAfter(r){if(r==='perso'){const host=document.getElementById('fig-host');if(!host)return;
-  if(use3D()){if(FG.ok){figMount(host);if(FG.msg)figMsg(FG.msg,FG.pct);const st=pm(),mode=ui.fmode||st.mode||'sil';if(FG.mode!==mode)figSetMode(mode);if(mode==='scan'&&st.glb&&(FG.scanId!==st.glb||!FG.scan)&&!FG.loading&&!FG.err)figLoadScan(st.glb);if(FG.heat!==!!ui.pheat){FG.heat=!!ui.pheat;figPaint()}}
-   else if(!FG.libErr&&!FG.booting){FG.booting=true;figLib().then(()=>{if(figInit()){figBuildSil();FG.mode='sil'}else FG.lost=true;FG.booting=false;render(true)}).catch(()=>{FG.libErr=true;FG.booting=false;ui.p2d=true;render(true)})}}}
+function persoAfter(r){if(r==='perso'){const host=document.getElementById('fig-host');if(host){
+  if(use3D()){if(FG.ok){figMount(host);if(FG.msg)figMsg(FG.msg,FG.pct);const st=pm(),mode=curMode();if(FG.mode!==mode)figSetMode(mode);
+    if(mode==='scan'&&st.glb&&(FG.scanId!==st.glb||!FG.scan)&&!FG.loading&&!FG.err)figLoadScan(st.glb);
+    if(mode!=='scan'&&!AV.ready&&!AV.loading&&!AV.missing&&!AV.err)avLoad();
+    if(FG.heat!==!!ui.pheat){FG.heat=!!ui.pheat;figPaint()}if(AV.ready)avLoop()}
+   else if(!FG.libErr&&!FG.booting){FG.booting=true;figLib().then(()=>{FG.booting=false;try{if(figInit()){FG.mode=curMode();if(FG.mode!=='scan')avLoad()}else FG.lost=true}catch(e){console.warn('fig',e)}render(true)},e=>{console.warn('lib3d',e);FG.libErr=true;FG.booting=false;ui.p2d=true;render(true)})}}}
+  persoMig();checkRewards();nightEgg()}
  if(r==='p-live'||r==='perso')persoTick();
  document.querySelectorAll('audio[data-rec]').forEach(a=>{if(a.src)return;idbGet('rec',a.dataset.rec).then(x=>{if(x&&x.blob)a.src=URL.createObjectURL(x.blob)})})}
 
@@ -128,7 +151,7 @@ function nextDay(p){if(!p)return 0;const last=sessions().find(w=>w.prog===p.id);
 function tabSalle(){const s=ui.psub||'jour';return`<div class="seg" role="group" style="margin:12px 0">${SUBS.map(([k,n])=>`<button class="${s===k?'on':''}" data-a="psub" data-v="${k}">${n}</button>`).join('')}</div>`+({jour:salleJour,lib:salleLib,progs:salleProgs,suivi:salleSuivi,corps:salleCorps}[s]||salleJour)()}
 function salleJour(){const st=pm(),wt=weekType(),goal=+st.goal[wt.t]||0,nw=weekCount('pws'),p=progById(st.prog),nd=nextDay(p),lv=liveSess(),tk=today(),pl=persoBusy(tk).filter(x=>x.kind==='salle');
  const last=sessions()[0];
- return`<div class="grid">
+ return`<div class="grid pgrid">
  <section class="card"><h2>Cette semaine</h2><p style="margin:0 0 8px">Semaine de <b>${wt.t}</b>${wt.auto?` <small class="mut">(${wt.unk?'agenda pas encore chargé':'détectée avec ton agenda CY Tech'})</small>`:' <small class="mut">(choisie)</small>'} : objectif <b>${goal} séance${goal>1?'s':''}</b>.</p>
   <div class="bar" style="height:14px"><i style="width:${goal?Math.min(100,nw/goal*100):0}%;background:var(--ok)"></i></div><p style="margin:6px 0 10px"><b>${nw}</b> faite${nw>1?'s':''}${nw>=goal&&goal?' · objectif atteint ✓':''}</p>
   <div class="row"><small>Type de semaine :</small><select data-pwk="${wkKey(new Date())}" aria-label="Type de semaine"><option value="">Auto</option><option value="cours" ${!wt.auto&&wt.t==='cours'?'selected':''}>Cours</option><option value="travail" ${!wt.auto&&wt.t==='travail'?'selected':''}>Travail</option></select></div></section>
@@ -159,7 +182,7 @@ function vExo(id){const e=exoById(id);if(!e)return`<p class="mut">Exercice intro
  <header class="shead" style="margin-top:10px"><h1 style="font-size:clamp(26px,4vw,36px)">${esc(e.n)}</h1><div class="pmcs" style="margin-top:8px">${e.m.map(m=>`<a class="pmc on2" href="#p-mu-${m}">${esc(MU[m])}</a>`).join('')}${e.s.map(m=>`<a class="pmc" href="#p-mu-${m}">${esc(MU[m])}</a>`).join('')}<span class="pmc">${esc(EQ[e.eq]||'')}</span></div>
  <div class="row" style="margin-top:12px"><a class="btn g s" href="${esc(ytUrl(e.n))}" target="_blank" rel="noopener">Voir une démo ↗</a>${lv?`<button class="btn s" data-a="paddex" data-v="${esc(id)}">Ajouter à la séance</button>`:''}<button class="btn x s" data-a="pexedit">${ui.pexEdit?'Fermer':'Modifier'}</button><button class="btn x s" data-a="pexhide" data-v="${esc(id)}">${e.hide?'Afficher':'Masquer'}</button>${e.custom?`<button class="btn x s" data-a="pexdel" data-v="${esc(id)}">Supprimer</button>`:''}</div></header>
  ${ui.pexEdit?`<section class="card" style="margin-bottom:16px">${exoForm(e)}${e.builtin&&S.pexo[id]&&!S.pexo[id].custom?`<button class="btn x s" data-a="pexreset" data-v="${esc(id)}">Revenir à la fiche d'origine</button>`:''}</section>`:''}
- <div class="grid"><section class="card"><h2>Exécution</h2><ol class="steps">${e.st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+ <div class="grid pgrid"><section class="card"><h2>Exécution</h2><ol class="steps">${e.st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
  ${e.er.length?`<h3 style="margin-top:14px">Erreurs fréquentes</h3><ul class="steps">${e.er.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${e.va.length?`<h3 style="margin-top:14px">Variantes</h3><ul class="steps">${e.va.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</section>
  <section class="card"><h2>Mes chiffres</h2>${rc.best?`<div class="prec"><div><small>1RM estimé</small><b>${kgF(Math.round(rc.best.v*10)/10)} kg</b><small>${kgF(rc.best.kg)} kg × ${rc.best.r}</small></div><div><small>Charge max</small><b>${kgF(rc.maxKg.kg)} kg</b><small>× ${rc.maxKg.r}</small></div><div><small>Reps max</small><b>${rc.maxR.r}</b><small>à ${kgF(rc.maxR.kg)} kg</small></div></div>
   ${sg?`<p class="sugg">💡 ${esc(sg.txt)}</p>`:''}${pts.length>1?lineChart(pts,'kg'):'<p class="mut" style="font-size:14px">La courbe apparaît après deux séances.</p>'}
@@ -167,10 +190,10 @@ function vExo(id){const e=exoById(id);if(!e)return`<p class="mut">Exercice intro
 function vMuscle(m){if(!MU[m])return`<p class="mut">Muscle introuvable.</p>`;const ex=exoList().filter(e=>e.m.includes(m)),ex2=exoList().filter(e=>!e.m.includes(m)&&e.s.includes(m)),wk=[0,1,2,3].map(i=>muscleSets(7,Date.now()-i*7*864e5)[m]||0);
  const ws=sessions().filter(w=>(w.items||[]).some(it=>{const e=exoById(it.e);return e&&(e.m.includes(m)||e.s.includes(m))&&okSets(it).length})).slice(0,8);
  return`<a href="#perso" class="mut" style="text-decoration:none">← Perso</a><header class="shead" style="margin-top:10px"><h1>${esc(MU[m])}</h1><div class="mut">Séries par semaine (principal = 1, secondaire = ½) : ${wk.map((v,i)=>`<b style="color:var(--ink)">${kgF(v)}</b> ${['cette semaine','S-1','S-2','S-3'][i]}`).join(' · ')}</div></header>
- <div class="grid"><section class="card"><h2>Exercices principaux</h2>${ex.map(e=>{const r=records(e.id).best;return`<a class="exr" href="#p-exo-${esc(e.id)}"><b>${esc(e.n)}</b><small>${EQ[e.eq]}${r?` · record ${kgF(Math.round(r.v))} kg (1RM est.)`:''}</small></a>`}).join('')||'<p class="mut">Aucun.</p>'}
+ <div class="grid pgrid"><section class="card"><h2>Exercices principaux</h2>${ex.map(e=>{const r=records(e.id).best;return`<a class="exr" href="#p-exo-${esc(e.id)}"><b>${esc(e.n)}</b><small>${EQ[e.eq]}${r?` · record ${kgF(Math.round(r.v))} kg (1RM est.)`:''}</small></a>`}).join('')||'<p class="mut">Aucun.</p>'}
  ${ex2.length?`<h3 style="margin-top:12px">Le travaillent aussi</h3>${ex2.map(e=>`<a class="exr" href="#p-exo-${esc(e.id)}"><b>${esc(e.n)}</b></a>`).join('')}`:''}</section>
  <section class="card"><h2>Dernières séances</h2>${ws.map(w=>`<a class="hist" href="#p-ws-${esc(w.id)}" style="text-decoration:none"><b>${esc(fmtD(new Date(w.start)))}</b><span>${esc((w.items||[]).filter(it=>{const e=exoById(it.e);return e&&(e.m.includes(m)||e.s.includes(m))}).map(it=>exoName(it.e)+' '+okSets(it).length+'×').join(', '))}</span></a>`).join('')||'<p class="mut">Pas encore de séance.</p>'}</section></div>`}
-function salleProgs(){const st=pm();return`<div class="grid">${allProgs().map(p=>`<section class="card ${st.prog===p.id?'pact':''}"><div class="row" style="justify-content:space-between"><h3>${esc(p.n)}</h3>${st.prog===p.id?'<span class="tag" style="background:var(--ok);color:#fff">actif</span>':''}</div><small class="mut">${esc(p.d||'')}</small>
+function salleProgs(){const st=pm();return`<div class="grid pgrid">${allProgs().map(p=>`<section class="card ${st.prog===p.id?'pact':''}"><div class="row" style="justify-content:space-between"><h3>${esc(p.n)}</h3>${st.prog===p.id?'<span class="tag" style="background:var(--ok);color:#fff">actif</span>':''}</div><small class="mut">${esc(p.d||'')}</small>
  <ul class="steps" style="margin:8px 0">${p.days.map(d=>`<li><b>${esc(d.n)}</b> · ${d.x.map(x=>esc(exoName(x[0]))).join(', ')}</li>`).join('')}</ul>
  <div class="row">${st.prog!==p.id?`<button class="btn s" data-a="pprogact" data-v="${esc(p.id)}">Utiliser</button>`:''}<button class="btn g s" data-a="pprogcopy" data-v="${esc(p.id)}">${p.tpl?'Copier pour modifier':'Dupliquer'}</button>${!p.tpl?`<a class="btn g s" href="#p-prog-${esc(p.id)}" style="text-decoration:none">Modifier</a>`:''}</div></section>`).join('')}</div>
  <button class="btn g" data-a="pprognew" style="margin-top:14px">Nouveau programme vide</button>`}
@@ -188,7 +211,7 @@ function vWs(id){const w=S.pws[id];if(!w)return`<p class="mut">Séance introuvab
  ${w.notes?`<p>${esc(w.notes)}</p>`:''}<div class="row"><button class="btn g s" data-a="pwsreopen" data-v="${esc(id)}">Rouvrir pour corriger</button><button class="btn x s" data-a="pwsdel" data-v="${esc(id)}">Supprimer la séance</button></div>`}
 function salleSuivi(){const ss=sessions(),m0=mondayOf(new Date());const wk=[...Array(4)].map((_,i)=>{const from=addDays(m0,-7*i).getTime();return muscleSets(7,from+7*864e5-1)});
  const recs=exoList().map(e=>({e,r:records(e.id).best})).filter(x=>x.r&&x.r.v).sort((a,b)=>b.r.d-a.r.d).slice(0,12);
- return`<div class="grid"><section class="card" style="grid-column:1/-1"><h2>Régularité · 16 semaines</h2>${regGrid()}<div class="heatleg"><span><i style="background:var(--ma)"></i>Salle</span><span><i style="background:var(--bad)"></i>Boxe / MMA</span><span><i style="background:var(--ok)"></i>Cardio</span></div></section>
+ return`<div class="grid pgrid"><section class="card" style="grid-column:1/-1"><h2>Régularité · 16 semaines</h2>${regGrid()}<div class="heatleg"><span><i style="background:var(--ma)"></i>Salle</span><span><i style="background:var(--bad)"></i>Boxe / MMA</span><span><i style="background:var(--ok)"></i>Cardio</span></div></section>
  <section class="card"><h2>Séries par muscle</h2><div class="vtab"><div class="vh"><span></span><span>Cette sem.</span><span>S-1</span><span>S-2</span><span>S-3</span></div>${Object.keys(MU).map(m=>`<a href="#p-mu-${m}" class="vr"><span>${esc(MU[m])}</span>${wk.map(w=>{const v=w[m]||0;return`<span style="background:${v?heatCol(v):'transparent'};color:${v?'#fff':'var(--mut)'}">${v?kgF(v):'·'}</span>`}).join('')}</a>`).join('')}</div><small class="mut">Repère courant : 10 à 20 séries par muscle et par semaine.</small></section>
  <section class="card"><h2>Records récents</h2>${recs.map(x=>`<a class="exr" href="#p-exo-${esc(x.e.id)}"><b>${esc(x.e.n)}</b><small>1RM estimé ${kgF(Math.round(x.r.v*10)/10)} kg (${kgF(x.r.kg)} × ${x.r.r}) · ${esc(fmtD(new Date(x.r.d)))}</small></a>`).join('')||'<p class="mut">Aucun record pour l\'instant.</p>'}</section>
  <section class="card" style="grid-column:1/-1"><h2>Historique</h2>${ss.slice(0,ui.phAll?200:15).map(w=>`<a href="#p-ws-${esc(w.id)}" class="hist" style="text-decoration:none"><b>${esc(fmtD(new Date(w.start)))}</b><span>${esc(liveTitle(w))} · ${fmtM(w.dur||0)} · ${(w.items||[]).reduce((a,it)=>a+okSets(it).length,0)} séries</span></a>`).join('')||'<p class="mut">Pas encore de séance.</p>'}${ss.length>15&&!ui.phAll?'<button class="btn g s" data-a="phall">Tout voir</button>':''}</section></div>`}
@@ -200,7 +223,7 @@ function lineChart(pts,unit){if(pts.length<2)return'';const W=320,H=140,p=26,xs=
  return`<svg class="lchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Progression"><text x="2" y="${Y(y1)+4}" font-size="10">${kgF(Math.round(y1))}</text><text x="2" y="${Y(y0)+4}" font-size="10">${kgF(Math.round(y0))}</text><line x1="${p}" y1="${H-18}" x2="${W}" y2="${H-18}"/><path d="${d}"/>${pts.map(q=>`<circle cx="${X(q.x).toFixed(1)}" cy="${Y(q.y).toFixed(1)}" r="3"/>`).join('')}<text x="${p}" y="${H-4}" font-size="10">${esc(fmtD(new Date(x0),{day:'numeric',month:'short'}))}</text><text x="${W-8}" y="${H-4}" font-size="10" text-anchor="end">${esc(fmtD(new Date(x1),{day:'numeric',month:'short'}))}</text></svg><small class="mut">1RM estimé (${unit}), formule d'Epley.</small>`}
 const MEAS=[['kg','Poids (kg)'],['waist','Tour de taille (cm)'],['chest','Poitrine (cm)'],['arm','Bras (cm)'],['thigh','Cuisse (cm)'],['hips','Hanches (cm)'],['neck','Cou (cm)']];
 function salleCorps(){const L=list('pbody').sort((a,b)=>b.d.localeCompare(a.d)),e=ui.pedit?.col==='pbody'?S.pbody[ui.pedit.id]:null,mk=ui.pmeas||'kg',pts=L.filter(x=>num(x[mk])!=null).map(x=>({x:parseD(x.d).getTime(),y:num(x[mk])})).reverse();
- return`<div class="grid"><section class="card"><h2>${e?'Modifier la mesure':'Nouvelle mesure'}</h2><form class="form" data-f="ps-body" data-id="${esc(e?ui.pedit.id:'')}"><label>Date<input id="pb-d" type="date" value="${esc(e?.d||today())}" required></label>${MEAS.map(([k,n])=>`<label>${n}<input id="pb-${k}" inputmode="decimal" value="${esc(e?.[k]??'')}"></label>`).join('')}<label style="grid-column:1/-1">Notes<input id="pb-notes" value="${esc(e?.notes||'')}"></label><button class="btn">${e?'Enregistrer':'Ajouter'}</button>${e?'<button type="button" class="btn x" data-a="pcanceledit">Annuler</button>':''}</form></section>
+ return`<div class="grid pgrid"><section class="card"><h2>${e?'Modifier la mesure':'Nouvelle mesure'}</h2><form class="form" data-f="ps-body" data-id="${esc(e?ui.pedit.id:'')}"><label>Date<input id="pb-d" type="date" value="${esc(e?.d||today())}" required></label>${MEAS.map(([k,n])=>`<label>${n}<input id="pb-${k}" inputmode="decimal" value="${esc(e?.[k]??'')}"></label>`).join('')}<label style="grid-column:1/-1">Notes<input id="pb-notes" value="${esc(e?.notes||'')}"></label><button class="btn">${e?'Enregistrer':'Ajouter'}</button>${e?'<button type="button" class="btn x" data-a="pcanceledit">Annuler</button>':''}</form></section>
  <section class="card"><h2>Évolution</h2><div class="chips" style="margin-bottom:8px">${MEAS.map(([k,n])=>`<button class="chip s ${mk===k?'on':''}" data-a="pmeas" data-v="${k}">${n.replace(/ \(.*/,'')}</button>`).join('')}</div>${pts.length>1?lineChart(pts,mk==='kg'?'kg':'cm').replace(/1RM estimé \((kg|cm)\), formule d'Epley\./,MEAS.find(x=>x[0]===mk)[1]):'<p class="mut">Ajoute au moins deux mesures pour voir la courbe.</p>'}</section>
  <section class="card" style="grid-column:1/-1"><h2>Historique</h2>${L.map(x=>`<div class="lrow"><b>${esc(dFr(x.d))}</b><span>${MEAS.filter(([k])=>x[k]!=null&&x[k]!=='').map(([k,n])=>`${n.replace(/ \(.*/,'')} ${esc(x[k])}`).join(' · ')}</span><button class="btn x s" data-a="pedit" data-c="pbody" data-id="${esc(x.id)}">Modifier</button><button class="btn x s" data-a="pdel" data-c="pbody" data-id="${esc(x.id)}" aria-label="Supprimer">✕</button></div>`).join('')||'<p class="mut">Aucune mesure.</p>'}</section></div>`}
 
@@ -255,7 +278,8 @@ function catCheck(cat){const m=/([+-])\s*(\d+(?:[.,]\d+)?)/.exec(cat||''),w=last
 function tabBoxe(){const st=pm(),sl=(st.slots||[]).filter(s=>s.kind==='mma'||s.kind==='boxe'),e=ui.pedit?.col==='pfight'?S.pfight[ui.pedit.id]:null,ce=ui.pedit?.col==='pcomp'?S.pcomp[ui.pedit.id]:null,nc=nextComp();
  const F=list('pfight').sort((a,b)=>(b.d+b.s).localeCompare(a.d+a.s)),C=list('pcomp').sort((a,b)=>b.d.localeCompare(a.d)),past=C.filter(c=>dayDiff(parseD(c.d))<0||COMP_RES.includes(c.res));
  const med=k=>past.filter(c=>c.res===k).length,v=past.filter(c=>c.res==='Victoire').length,dft=past.filter(c=>c.res==='Défaite').length;
- return`<div class="grid">
+ return`<div class="grid pgrid">
+ ${roundCard()}
  ${nc?`<section class="card" style="--c:var(--bad)"><small>Prochaine compétition</small><div class="disp" style="font-size:34px;font-weight:700;color:var(--bad)">J-${dayDiff(parseD(nc.d))}</div><p style="margin:4px 0">${esc(dFr(nc.d))} · ${esc(nc.org||'')} · ${esc(nc.disc||'')} ${esc(nc.cat||'')}</p>${nc.cat?`<p style="margin:0;font-size:14px">${catCheck(nc.cat)||'<span class="mut">Ajoute ton poids dans Salle → Corps pour comparer à la catégorie.</span>'}</p>`:''}</section>`:''}
  <section class="card"><h2>${e?'Modifier la séance':'Nouvelle séance'}</h2>${sl.length&&!e?`<div class="row" style="margin-bottom:10px">${sl.map(s=>`<button class="btn g s" data-a="pfquick" data-v="${esc(s.id)}">+ ${esc(slotLab(s))}</button>`).join('')}</div>`:''}
   <form class="form" data-f="ps-fight" data-id="${esc(e?ui.pedit.id:'')}"><label>Date<input id="pf-d" type="date" required value="${esc(e?.d||today())}"></label><label>Heure<input id="pf-s" type="time" value="${esc(e?.s||'')}"></label><label>Discipline<select id="pf-disc">${FIGHT_DISC.map(x=>`<option ${(e?.disc||'MMA')===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Type<select id="pf-type">${Object.entries(FIGHT_TYPES).map(([k,n])=>`<option value="${k}" ${(e?.type||'tech')===k?'selected':''}>${n}</option>`).join('')}</select></label><label>Durée (min)<input id="pf-dur" type="number" min="1" value="${esc(e?.dur??90)}"></label><label>Rounds<input id="pf-rounds" type="number" min="0" value="${esc(e?.rounds??'')}"></label><label>Intensité (1–10)<input id="pf-int" type="number" min="1" max="10" value="${esc(e?.int??6)}"></label><label style="grid-column:1/-1">Notes<textarea id="pf-notes" rows="2">${esc(e?.notes||'')}</textarea></label><button class="btn">${e?'Enregistrer':'Ajouter'}</button>${e?'<button type="button" class="btn x" data-a="pcanceledit">Annuler</button>':''}</form></section>
@@ -267,8 +291,8 @@ function tabBoxe(){const st=pm(),sl=(st.slots||[]).filter(s=>s.kind==='mma'||s.k
 /* ================= CARDIO ================= */
 function tabCardio(){const st=pm(),g=+st.cardio||0,e=ui.pedit?.col==='pcardio'?S.pcardio[ui.pedit.id]:null,L=list('pcardio').sort((a,b)=>b.d.localeCompare(a.d)),cd=cardioDue();
  const w8=[...Array(8)].map((_,i)=>cardioWeek(addDays(new Date(),-7*(7-i)))),mx=Math.max(g,...w8,30);
- return`<div class="grid"><section class="card"><h2>Cette semaine</h2><div class="disp" style="font-size:34px;font-weight:700;color:var(--ok)">${w8[7]} <span style="font-size:16px;color:var(--mut)">/ ${g} min</span></div><div class="bar" style="height:14px;margin:8px 0"><i style="width:${g?Math.min(100,w8[7]/g*100):0}%;background:var(--ok)"></i></div>${cd?`<p class="perr" style="color:var(--warm)">🏃 ${esc(cd)}</p>`:''}
-  <div class="bars b8" style="margin-top:10px">${w8.map((m,i)=>`<div><small>${m||''}</small><span class="col" style="${g&&m>=g?'outline:2px solid var(--ok)':''}"><i style="height:${m/mx*100}%;background:var(--ok)"></i></span><small>${i===7?'cette':esc(fmtD(addDays(mondayOf(new Date()),-7*(7-i)),{day:'numeric',month:'numeric'}))}</small></div>`).join('')}</div></section>
+ return`<div class="grid pgrid"><section class="card"><h2>Cette semaine</h2><div class="disp" style="font-size:34px;font-weight:700;color:var(--ok)">${w8[7]} <span style="font-size:16px;color:var(--mut)">/ ${g} min</span></div><div class="bar" style="height:14px;margin:8px 0"><i style="width:${g?Math.min(100,w8[7]/g*100):0}%;background:var(--ok)"></i></div>${cd?`<p class="perr" style="color:var(--warm)">🏃 ${esc(cd)}</p>`:''}
+  <div class="bars b8" style="margin-top:10px">${w8.map((m,i)=>`<div><small>${m||''}</small><span class="col" style="${g&&m>=g?'outline:2px solid var(--ok)':''}"><i style="height:${m/mx*100}%;background:var(--ok)"></i></span><small>${i===7?'Cette sem.':esc(fmtD(addDays(mondayOf(new Date()),-7*(7-i)),{day:'numeric',month:'numeric'}))}</small></div>`).join('')}</div></section>
  <section class="card"><h2>${e?'Modifier':'Nouvelle séance'}</h2><form class="form" data-f="ps-cardio" data-id="${esc(e?ui.pedit.id:'')}"><label>Date<input id="pk2-d" type="date" required value="${esc(e?.d||today())}"></label><label>Activité<select id="pk2-type">${CARDIO_TYPES.map(x=>`<option ${(e?.type||'Course')===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Durée (min)<input id="pk2-dur" type="number" min="1" required value="${esc(e?.dur??'')}"></label><label>Distance (km)<input id="pk2-dist" inputmode="decimal" value="${esc(e?.dist??'')}"></label><label>Intensité<select id="pk2-int">${[1,2,3,4,5].map(i=>`<option value="${i}" ${+(e?.int||3)===i?'selected':''}>${INT_LAB[i]}</option>`).join('')}</select></label><label style="grid-column:1/-1">Notes<input id="pk2-notes" value="${esc(e?.notes||'')}"></label><button class="btn">${e?'Enregistrer':'Ajouter'}</button>${e?'<button type="button" class="btn x" data-a="pcanceledit">Annuler</button>':''}</form></section>
  <section class="card" style="grid-column:1/-1"><h2>Historique</h2>${L.slice(0,ui.pcAll?300:12).map(c=>`<div class="lrow"><b>${esc(dFr(c.d))}</b><span>${esc(c.type)} · ${fmtM(+c.dur||0)}${num(c.dist)?' · '+kgF(num(c.dist))+' km':''}${num(c.dist)&&+c.dur?' · '+(()=>{const p=+c.dur/num(c.dist);return Math.floor(p)+"'"+pad(Math.round(p%1*60))+'/km'})():''} · ${esc(INT_LAB[c.int]||'')}</span><button class="btn x s" data-a="pedit" data-c="pcardio" data-id="${esc(c.id)}">Modifier</button><button class="btn x s" data-a="pdel" data-c="pcardio" data-id="${esc(c.id)}" aria-label="Supprimer">✕</button></div>`).join('')||'<p class="mut">Aucune séance.</p>'}${L.length>12&&!ui.pcAll?'<button class="btn g s" data-a="pcall">Tout voir</button>':''}</section></div>`}
 
@@ -286,7 +310,7 @@ function routineList(mom){const d=new Date(),k=dkey(d),lg=(S.prout[k]||{})[mom]|
  return L.map(p=>`<button class="skl ${lg[p.id]?'on':''}" data-a="prout" data-m="${mom}" data-id="${esc(p.id)}" style="--c:${mom==='m'?'var(--warm)':'var(--cu)'}"><i></i><span><b>${esc(p.n)}</b> <small class="mut">${esc(p.type)}${!prodReq(p)?` · ${prodWeekCount(p,mom)}/${p.freq} cette semaine`:''}</small></span></button>`).join('')||'<p class="mut" style="font-size:14px">Aucun produit pour ce moment. Ajoute tes produits plus bas.</p>'}
 function tabSkin(){const e=ui.pedit?.col==='pprod'?S.pprod[ui.pedit.id]:null,rs=routineStreak(),P=list('pprod').sort((a,b)=>(a.fin?1:0)-(b.fin?1:0)||(SKIN_TYPES.indexOf(a.type)-SKIN_TYPES.indexOf(b.type))),r=routineToday();
  const exp=prodActive().map(p=>({p,x:expiry(p)})).filter(o=>o.x&&o.x.left<=30);
- return`<div class="grid"><section class="card" style="--c:var(--warm)"><div class="row" style="justify-content:space-between"><h2 style="margin:0">☀️ Matin</h2><small>${r.m.done}/${r.m.n}</small></div>${routineList('m')}</section>
+ return`<div class="grid pgrid"><section class="card" style="--c:var(--warm)"><div class="row" style="justify-content:space-between"><h2 style="margin:0">☀️ Matin</h2><small>${r.m.done}/${r.m.n}</small></div>${routineList('m')}</section>
  <section class="card" style="--c:var(--cu)"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🌙 Soir</h2><small>${r.s.done}/${r.s.n}</small></div>${routineList('s')}</section>
  <section class="card"><h2>Série</h2><div class="disp" style="font-size:34px;font-weight:700">${rs?'🔥 '+rs:'0'} <span style="font-size:16px;color:var(--mut)">jour${rs>1?'s':''} tenu${rs>1?'s':''}</span></div><small class="mut">Un jour compte quand les routines du matin et du soir sont complètes.</small>
   ${exp.length?`<h3 style="margin-top:12px">À surveiller</h3>${exp.map(({p,x})=>`<p style="margin:4px 0;font-size:14px" class="${x.left<0?'bad':''}">${x.left<0?'⚠️ Périmé':'⏳ Expire dans '+x.left+' j'} · ${esc(p.n)} (${esc(fmtD(x.d,{day:'numeric',month:'short',year:'numeric'}))})</p>`).join('')}`:''}</section>
@@ -308,7 +332,7 @@ function dictStreak(){const ds=new Set(list('pdlog').map(x=>x.d));let d=new Date
 function micState(){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return'none';try{return localStorage.getItem('mh-mic')||'?'}catch(e){return'?'}}
 let rec=null;
 function tabDiction(){const T=dictToday(),done=ui.ddone||{},lg=list('pdlog').sort((a,b)=>b.d.localeCompare(a.d)),st=dictStreak(),ds=new Set(lg.map(x=>x.d)),mic=micState();ui.dtim=ui.dtim||{};
- return`<div class="grid"><section class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Séance du jour</h2><small>${st?'🔥 '+st+' j de suite':''}</small></div><small class="mut">Quatre exercices qui changent chaque jour (environ ${T.reduce((a,x)=>a+(+x.min||0),0)} min).</small>
+ return`<div class="grid pgrid"><section class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Séance du jour</h2><small>${st?'🔥 '+st+' j de suite':''}</small></div><small class="mut">Quatre exercices qui changent chaque jour (environ ${T.reduce((a,x)=>a+(+x.min||0),0)} min).</small>
   ${T.map(d=>`<div class="dex ${done[d.id]?'on':''}"><div class="row" style="justify-content:space-between"><b>${esc(d.n)}</b><span class="tag">${esc(DICT_CAT[d.c]||'')}</span></div><p>${esc(d.tx)}</p>${d.say?`<blockquote>${esc(d.say)}</blockquote>`:''}
    <div class="row"><button class="btn g s" data-a="pdtimer" data-id="${esc(d.id)}" data-v="${+d.min||2}">${ui.dtim[d.id]?'Relancer':'Minuteur '+(+d.min||2)+' min'}</button>${ui.dtim[d.id]?`<b class="dtm" data-dt="${ui.dtim[d.id]}" data-id="${esc(d.id)}">${mmss(ui.dtim[d.id]-Date.now())}</b>`:''}<button class="btn s ${done[d.id]?'':'g'}" data-a="pddone" data-id="${esc(d.id)}">${done[d.id]?'Fait ✓':'Marquer fait'}</button></div></div>`).join('')}
   <form class="form" data-f="ps-dlog" style="margin-top:12px"><label>Comment ça s'est passé ?<select id="pd-score">${[5,4,3,2,1].map(n=>`<option value="${n}" ${n===3?'selected':''}>${'★'.repeat(n)}${'☆'.repeat(5-n)}</option>`).join('')}</select></label><label>Durée (min)<input id="pd-min" type="number" min="1" value="${T.reduce((a,x)=>a+(+x.min||0),0)}"></label><label style="grid-column:1/-1">Notes<input id="pd-notes" placeholder="ce qui coince, ce qui progresse…"></label><button class="btn">Enregistrer la séance</button></form></section>
@@ -332,7 +356,7 @@ function tabAchats(){const st=pm(),e=ui.pedit?.col==='pwish'?S.pwish[ui.pedit.id
  const L=list('pwish').filter(x=>f==='all'||x.st===f).sort((a,b)=>(a.st==='achete')-(b.st==='achete')||(+b.prio||0)-(+a.prio||0)||(a.at||0)-(b.at||0));
  const spent=list('pwish').filter(x=>x.st==='achete'&&(x.bought||'').startsWith(mk)).reduce((a,x)=>a+(num(x.price)||0),0),bud=+st.budget||0,plan=list('pwish').filter(x=>x.st==='prevu').reduce((a,x)=>a+(num(x.price)||0),0);
  const byCat={};list('pwish').filter(x=>x.st==='achete'&&(x.bought||'').startsWith(mk)).forEach(x=>byCat[x.cat||'Autre']=(byCat[x.cat||'Autre']||0)+(num(x.price)||0));
- return`<div class="grid"><section class="card"><h2>Budget du mois</h2><div class="disp" style="font-size:34px;font-weight:700;color:${bud&&spent>bud?'var(--bad)':'var(--ok)'}">${kgF(Math.round(spent*100)/100)} €<span style="font-size:16px;color:var(--mut)">${bud?' / '+kgF(bud)+' €':''}</span></div>${bud?`<div class="bar" style="height:12px;margin:8px 0"><i style="width:${Math.min(100,spent/bud*100)}%;background:${spent>bud?'var(--bad)':'var(--ok)'}"></i></div>`:''}<small class="mut">${plan?'Prévu : '+kgF(Math.round(plan*100)/100)+' € · ':''}${Object.entries(byCat).map(([c,v])=>esc(c)+' '+kgF(Math.round(v))+' €').join(' · ')}</small>
+ return`<div class="grid pgrid"><section class="card"><h2>Budget du mois</h2><div class="disp" style="font-size:34px;font-weight:700;color:${bud&&spent>bud?'var(--bad)':'var(--ok)'}">${kgF(Math.round(spent*100)/100)} €<span style="font-size:16px;color:var(--mut)">${bud?' / '+kgF(bud)+' €':''}</span></div>${bud?`<div class="bar" style="height:12px;margin:8px 0"><i style="width:${Math.min(100,spent/bud*100)}%;background:${spent>bud?'var(--bad)':'var(--ok)'}"></i></div>`:''}<small class="mut">${plan?'Prévu : '+kgF(Math.round(plan*100)/100)+' € · ':''}${Object.entries(byCat).map(([c,v])=>esc(c)+' '+kgF(Math.round(v))+' €').join(' · ')}</small>
   <form class="row" data-f="ps-budget" style="margin-top:10px"><input id="pw-bud" type="number" min="0" step="5" value="${bud||''}" placeholder="Budget mensuel (€)" aria-label="Budget mensuel"><button class="btn g s">Régler</button></form></section>
  <section class="card"><h2>${e?'Modifier':'Nouvelle envie'}</h2><form class="form" data-f="ps-wish" data-id="${esc(e?ui.pedit.id:'')}"><label>Nom<input id="pw-n" required value="${esc(e?.n||'')}"></label><label>Catégorie<select id="pw-cat">${WISH_CAT.map(x=>`<option ${e?.cat===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Prix (€)<input id="pw-price" inputmode="decimal" value="${esc(e?.price??'')}"></label><label>Priorité<select id="pw-prio">${[3,2,1].map(n=>`<option value="${n}" ${+(e?.prio||2)===n?'selected':''}>${['','Basse','Moyenne','Haute'][n]}</option>`).join('')}</select></label><label>Statut<select id="pw-st">${Object.entries(WISH_ST).map(([k,n])=>`<option value="${k}" ${(e?.st||'envie')===k?'selected':''}>${n}</option>`).join('')}</select></label><label>Date d'achat<input id="pw-bought" type="date" value="${esc(e?.bought||'')}"></label><label style="grid-column:1/-1">Lien<input id="pw-url" type="url" value="${esc(e?.url||'')}"></label><label style="grid-column:1/-1">Notes<input id="pw-notes" value="${esc(e?.notes||'')}"></label><button class="btn">${e?'Enregistrer':'Ajouter'}</button>${e?'<button type="button" class="btn x" data-a="pcanceledit">Annuler</button>':''}</form></section>
  <section class="card" style="grid-column:1/-1"><div class="chips" style="margin-bottom:10px"><button class="chip ${f==='all'?'on':''}" data-a="pwf" data-v="all">Tout</button>${Object.entries(WISH_ST).map(([k,n])=>`<button class="chip ${f===k?'on':''}" data-a="pwf" data-v="${k}">${n}</button>`).join('')}</div>
@@ -350,7 +374,7 @@ function habStreak(h){if(h.freq==='week'){let m=mondayOf(new Date()),n=0;if(habW
 function habRate(h){const c0=h.at?sod(new Date(h.at)):addDays(new Date(),-29);if(h.freq==='week'){let ok=0,t=0;for(let i=0;i<4;i++){const m=addDays(mondayOf(new Date()),-7*(i+1));if(addDays(m,6)<c0)continue;t++;if(habWeekN(h,m)>=(+h.target||1))ok++}return t?Math.round(ok/t*100):null}
  let ok=0,t=0;for(let i=0;i<30;i++){const d=addDays(new Date(),-i);if(d<c0)break;if(!habDue(h,d))continue;if(i===0&&!habDone(h,dkey(d)))continue;t++;if(habDone(h,dkey(d)))ok++}return t?Math.round(ok/t*100):null}
 function tabHabits(){const T=habToday(),e=ui.pedit?.col==='phab'?S.phab[ui.pedit.id]:null,all=list('phab').sort((a,b)=>(a.arch?1:0)-(b.arch?1:0)||(a.at||0)-(b.at||0));
- return`<div class="grid"><section class="card" style="--c:var(--ok)"><h2>Aujourd'hui</h2>${T.map(h=>`<button class="skl ${h.done?'on':''}" data-a="phtog" data-id="${esc(h.id)}"><i></i><span>${esc(h.icon||'')} <b>${esc(h.n)}</b>${h.freq==='week'?` <small class="mut">${h.wn}/${h.target||1} cette semaine</small>`:''}${h.rem?.app&&h.rem.t?` <small class="mut">· ⏰ ${esc(h.rem.t)}</small>`:''}</span></button>`).join('')||'<p class="mut">Aucune habitude pour aujourd\'hui.</p>'}</section>
+ return`<div class="grid pgrid"><section class="card" style="--c:var(--ok)"><h2>Aujourd'hui</h2>${T.map(h=>`<button class="skl ${h.done?'on':''}" data-a="phtog" data-id="${esc(h.id)}"><i></i><span>${esc(h.icon||'')} <b>${esc(h.n)}</b>${h.freq==='week'?` <small class="mut">${h.wn}/${h.target||1} cette semaine</small>`:''}${h.rem?.app&&h.rem.t?` <small class="mut">· ⏰ ${esc(h.rem.t)}</small>`:''}</span></button>`).join('')||'<p class="mut">Aucune habitude pour aujourd\'hui.</p>'}</section>
  <section class="card"><h2>${e?'Modifier l\'habitude':'Nouvelle habitude'}</h2>${!e?`<div class="chips" style="margin-bottom:10px">${HAB_SUGG.filter(([,n])=>!habs().some(h=>h.n===n)).map(([i,n,f,t])=>`<button class="chip s" data-a="phsugg" data-n="${esc(n)}" data-i="${i}" data-f="${f}" data-t="${t}">${i} ${esc(n)}</button>`).join('')}</div>`:''}
   <form class="form" data-f="ps-hab" data-id="${esc(e?ui.pedit.id:'')}"><label>Nom<input id="ph-n" required value="${esc(e?.n||'')}"></label><label>Emoji<input id="ph-i" maxlength="4" value="${esc(e?.icon||'✅')}"></label><label>Fréquence<select id="ph-f"><option value="day" ${e?.freq!=='week'?'selected':''}>Quotidienne</option><option value="week" ${e?.freq==='week'?'selected':''}>Hebdomadaire</option></select></label><label>Fois par semaine (hebdo)<input id="ph-t" type="number" min="1" max="7" value="${esc(e?.target||3)}"></label>
   <fieldset style="grid-column:1/-1"><legend>Jours (quotidienne ; aucun coché = tous les jours)</legend><div class="mchk">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" name="ph-days" value="${d}" ${(e?.days||[]).includes(d)?'checked':''}>${DOWL[d]}</label>`).join('')}</div></fieldset>
@@ -365,10 +389,11 @@ async function habCal(id,on){const h=S.phab[id];if(!h||!mcp)return toast('Google
 
 /* ================= RÉGLAGES ================= */
 function vPReglages(){const st=pm(),f=figCfg(),zd=S.pset.zones||{};
- return`<a href="#perso" class="mut" style="text-decoration:none">← Perso</a><h1 style="margin:10px 0 16px">Réglages · Perso</h1><div class="grid">
- <section class="card"><h2>Silhouette</h2><form class="form" data-f="ps-fig"><label>Taille (cm)<input id="pfg-h" type="number" min="140" max="215" value="${esc(f.h)}"></label><label>Poids (kg)<input id="pfg-w" type="number" min="40" max="160" value="${esc(f.w)}"></label><label>Carrure<select id="pfg-b">${[1,2,3,4,5].map(n=>`<option value="${n}" ${+f.b===n?'selected':''}>${['','Fine','Légère','Moyenne','Athlétique','Massive'][n]}</option>`).join('')}</select></label>
-  <label>Couleur de peau<input id="pfg-skin" type="color" value="${esc(f.skin)}"></label><div class="row" style="grid-column:1/-1;gap:6px">${SKINS.map(c=>`<button type="button" class="sw" style="background:${c}" data-a="pskin" data-v="${c}" aria-label="Teinte ${c}"></button>`).join('')}</div>
-  <label>Cheveux<select id="pfg-hair">${Object.entries(HAIRS).map(([k,n])=>`<option value="${k}" ${f.hair===k?'selected':''}>${n}</option>`).join('')}</select></label><label>Couleur des cheveux<input id="pfg-hc" type="color" value="${esc(f.hc)}"></label><button class="btn">Enregistrer</button></form></section>
+ return`<a href="#perso" class="mut" style="text-decoration:none">← Perso</a><h1 style="margin:10px 0 16px">Réglages · Perso</h1><div class="grid pgrid">
+ <section class="card"><h2>Ma figurine</h2><form class="form" data-f="ps-fig"><label>Taille (cm)<input id="pfg-h" type="number" min="140" max="215" value="${esc(f.h)}"></label><label>Poids (kg)<input id="pfg-w" type="number" min="40" max="160" value="${esc(f.w)}"></label><label>Musculature<select id="pfg-b">${[1,2,3,4,5].map(n=>`<option value="${n}" ${+f.b===n?'selected':''}>${['','Fine','Légère','Moyenne','Athlétique','Massive'][n]}</option>`).join('')}</select></label>
+  <label>Teint<input id="pfg-skin" type="color" value="${esc(f.skinAv||AV_SKIN0)}"></label><div class="row" style="grid-column:1/-1;gap:6px">${AV_SKINS.map(c=>`<button type="button" class="sw" style="background:${c}" data-a="pskin" data-v="${c}" aria-label="Teinte ${c}"></button>`).join('')}</div>
+  <label>Cheveux<select id="pfg-hair">${Object.entries(AV_HAIRS).map(([k,n])=>`<option value="${k}" ${(AV_HAIRS[f.hair]?f.hair:'court')===k?'selected':''}>${n}</option>`).join('')}</select></label><label>Couleur des cheveux<input id="pfg-hc" type="color" value="${esc(f.hc)}"></label><label>Couleur du short<input id="pfg-sh" type="color" value="${esc(f.short||'#2e4a7d')}"></label>
+  <label class="row" style="gap:8px;grid-column:1/-1"><input type="checkbox" id="pfg-voice" ${st.voice?'checked':''} style="width:22px;min-height:22px">Il parle à voix haute (synthèse vocale)</label><button class="btn">Enregistrer</button></form></section>
  <section class="card"><h2>Mon scan 3D</h2><p style="margin:0 0 8px;font-size:15px">${st.glb?`Fichier : <b>${esc(st.glbName||st.glb)}</b>${FG.scanMeta&&FG.scanMeta.id===st.glb?` · ${FG.scanMeta.mb.toFixed(1)} Mo${FG.tris?` · ${Math.round(FG.tris.after/1000)} k triangles${FG.tris.after<FG.tris.before?` (allégé depuis ${Math.round(FG.tris.before/1000)} k)`:''}`:''}`:''}<br>${zd.glb===st.glb&&zd.at?'Zones calibrées ✓':'Zones pas encore calibrées'}`:'Aucun scan choisi.'}</p>
   <p class="mut" style="font-size:14px;margin:0 0 10px">Scanne-toi avec <b>Scaniverse</b> ou <b>Polycam</b> (gratuits), exporte en <b>.glb</b> sans compression, <b>20 Mo maximum conseillés</b> (refusé au-delà de ${GLB_MAX_MB} Mo), et mets-le dans ton dossier Drive « MoussHub ». Sur iPhone, les textures sont réduites à 2048 px et les modèles de plus de 250 000 triangles sont allégés automatiquement.</p>
   <div class="row"><button class="btn g s" data-a="pglblist">Chercher mes fichiers .glb</button>${st.glb?`<button class="btn x s" data-a="pglbreload">Recharger</button><button class="btn x s" data-a="pglbnone">Ne plus utiliser ce scan</button>`:''}</div>
@@ -398,7 +423,7 @@ function exportFiles(){const t=ms=>ms?new Date(ms).toISOString().replace('T',' '
 /* ---------- carte d'accueil « Aujourd'hui perso » ---------- */
 function persoHomeCard(){const lv=liveSess(),tk=today(),pl=persoBusy(tk),H=habToday(),r=routineToday(),cd=cardioDue(),nc=nextComp(),empty=!pl.length&&!H.length&&!r.m.L.length&&!r.s.L.length&&!lv&&!nc;
  const nm=new Date().getHours()<14?'m':'s';
- return`<section class="card wc" style="--c:var(--warm)">${wh('var(--warm)','Aujourd\'hui perso','<a href="#perso" class="btn g s" style="text-decoration:none">Perso</a>')}
+ return`<section class="card wc phome" style="--c:var(--warm);grid-column:1/-1">${wh('var(--warm)','Aujourd\'hui perso','<a href="#perso" class="btn g s" style="text-decoration:none">Perso</a>')}
  ${lv?`<a href="#p-live" class="pbanner" style="text-decoration:none;margin:0 0 8px"><b>Séance en cours</b><span class="btn s">Reprendre</span></a>`:''}
  ${pl.map(x=>`<div class="blk"><i style="background:var(--warm)"></i><div><b>${hhm(x.s)} – ${hhm(x.e)} · ${esc(x.t)}</b><br><small>${esc(x.sub)}</small></div>${x.kind==='salle'&&!lv?'<button class="btn s" data-a="phomestart">Démarrer</button>':''}</div>`).join('')}
  ${(r[nm].L.length)?`<small class="mut">${nm==='m'?'☀️ Routine du matin':'🌙 Routine du soir'} · ${r[nm].done}/${r[nm].n}</small>${routineList(nm)}`:''}
@@ -414,9 +439,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'ptab':ui.ptab=d.v;ui.pedit=null;if(route()!=='perso'){location.hash='perso';setTimeout(()=>document.getElementById('ptabs')?.scrollIntoView({behavior:'smooth'}),60)}else{rr();document.getElementById('ptabs')?.scrollIntoView({behavior:'smooth'})}break;
  case'psub':ui.psub=d.v;ui.pedit=null;rr();break;
  case'pback':e.preventDefault();ui.ptab='salle';ui.psub=d.v;location.hash='perso';break;
- case'pfmode':ui.fmode=d.v;FG.err='';if(d.v!==st.mode)putMain({mode:d.v});ui.pzone='';if(FG.ok)figSetMode(d.v);rr();break;
+ case'pfmode':ui.fmode=d.v;FG.sel='';FG.err='';if(d.v!==st.mode)putMain({mode:d.v});ui.pzone='';if(FG.ok)figSetMode(d.v);rr();break;
  case'pfview':if(d.v==='reset'){FG.sel='';ui.pzone='';figPaint();figPaintZones();figView('front');rr()}else figView(d.v);break;
  case'pf2v':ui.f2v=d.v;rr();break;
+ case'pact':if(d.v==='respire')avBreath();else avDo(d.v);break;
+ case'pzoom':figZoom(d.v==='in'?1/1.25:1.25);break;
+ case'pavretry':AV.err='';AV.missing=false;avLoad();rr();break;
+ case'ptroph':ui.ptroph=!ui.ptroph;rr();if(ui.ptroph)setTimeout(()=>document.getElementById('ptroph')?.scrollIntoView({behavior:'smooth',block:'center'}),60);break;
+ case'ptrinfo':toast(d.v);break;
+ case'psky':{const now=Date.now();ui.skyT=(ui.skyT||[]).filter(t=>now-t<2000);ui.skyT.push(now);if(ui.skyT.length>=3){ui.skyT=[];const o=['matin','jour','soir','nuit'],c=ui.skyOv||skyNow();ui.skyOv=o[(o.indexOf(c)+1)%4];const h=document.getElementById('fig-host');if(h)h.dataset.sky=ui.skyOv;figSky();figReq();easterFound('ciel')}break}
+ case'prt':rtCmd(d.v);break;
  case'pheat':ui.pheat=!ui.pheat;FG.heat=ui.pheat;if(FG.ok)figPaint();rr();break;
  case'pzone':ui.pzone=d.z;FG.sel=d.z;if(FG.ok){figPaint();figPaintZones()}if(!FG.ok||!use3D())rr();else{const el=document.getElementById('pzone');if(el)el.innerHTML=zonePanel()}break;
  case'pcal':if(FG.cal){FG.cal=false;figZones()}else figCalStart();rr();break;
@@ -476,7 +508,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'pwf':ui.pwf=d.v;rr();break;
  case'pwprod':{const w=S.pwish[d.id];if(!w)break;const pid=uid();put('pprod',pid,{n:w.n,type:'Autre',when:'ms',freq:'daily',open:'',pao:'',price:w.price??'',url:w.url||'',notes:w.notes||'',at:Date.now()});put('pwish',d.id,{...clone(w),sent:pid});ui.ptab='skin';ui.pedit={col:'pprod',id:pid};rr();toast('Ajouté à Mes produits : précise le type et le moment');break}
  case'phtog':{const k=today(),lg=clone(S.phlog[k]);if(lg[d.id])delete lg[d.id];else lg[d.id]=true;put('phlog',k,lg);break}
- case'phsugg':{const id=uid();put('phab',id,{n:d.n,icon:d.i,freq:d.f,target:+d.t||3,days:[],rem:{app:false},at:Date.now()});toast('Habitude ajoutée');break}
+ case'phsugg':{const f=document.querySelector('form[data-f="ps-hab"]');if(!f)break;const sv=(id,v)=>{const el=document.getElementById(id);if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}};sv('ph-n',d.n);sv('ph-i',d.i);sv('ph-f',d.f);sv('ph-t',d.t||3);document.querySelectorAll('[data-a="phsugg"]').forEach(x=>x.classList.toggle('on',x===b));const n=document.getElementById('ph-n');if(n){n.scrollIntoView({block:'center',behavior:'smooth'});n.focus({preventScroll:true})}toast('Vérifie puis touche « Ajouter »');break}
  case'phrem':{const h=clone(S.phab[d.id]);h.rem={...(h.rem||{}),app:!(h.rem||{}).app};put('phab',d.id,h);break}
  case'phcal':habCal(d.id,!(S.phab[d.id]?.rem||{}).cal);break;
  case'pharch':{const h=clone(S.phab[d.id]);h.arch=!h.arch;put('phab',d.id,h);break}
@@ -531,7 +563,7 @@ document.addEventListener('submit',e=>{const fm=e.target,f=fm.dataset.f||'';if(!
   const id=save('phab',{n,icon:v('ph-i'),freq:fr,target:Math.max(1,Math.min(7,+v('ph-t')||3)),days:fr==='day'?boxes('ph-days').map(Number):[],rem});
   const changed=old&&old.rem?.calId&&(old.rem.t!==t||JSON.stringify(old.days||[])!==JSON.stringify(fr==='day'?boxes('ph-days').map(Number):[]));
   (async()=>{if(changed||(!wantCal&&old?.rem?.calId))await habCal(id,false);if(wantCal&&t)await habCal(id,true)})();break}
- case'ps-fig':{const h=+v('pfg-h'),w=+v('pfg-w');if(!(h>=140&&h<=215)||!(w>=40&&w<=160)){toast('Taille ou poids hors limites');return}put('pset','fig',{h,w,b:+v('pfg-b')||3,skin:v('pfg-skin'),hair:v('pfg-hair'),hc:v('pfg-hc')});if(FG.ok)setTimeout(figBuildSil,0);toast('Silhouette enregistrée');break}
+ case'ps-fig':{const h=+v('pfg-h'),w=+v('pfg-w');if(!(h>=140&&h<=215)||!(w>=40&&w<=160)){toast('Taille ou poids hors limites');return}const sk=v('pfg-skin').toLowerCase();put('pset','fig',{...clone(S.pset.fig||{}),h,w,b:+v('pfg-b')||3,skin:sk===AV_SKIN0?'#a0663f':sk,skinAv:sk===AV_SKIN0?'':sk,hair:v('pfg-hair'),hc:v('pfg-hc'),short:v('pfg-sh')});const vo=!!document.getElementById('pfg-voice')?.checked;if(vo!==!!st.voice)putMain({voice:vo});if(FG.ok)setTimeout(()=>{if(FG.sil)figBuildSil();avStyle()},0);toast('Figurine enregistrée');break}
  case'ps-glbid':{const s=v('pg-id'),m=/[-\w]{25,}/.exec(s);if(!m){toast('Lien ou identifiant Drive non reconnu');return}putMain({glb:m[0],glbName:'Fichier Drive',mode:'scan'});ui.fmode='scan';FG.err='';FG.scanId='';location.hash='perso';break}
  case'ps-goals':putMain({goal:{cours:Math.max(0,+v('pgo-c')||0),travail:Math.max(0,+v('pgo-t')||0)},cardio:Math.max(0,+v('pgo-k')||0),rest:Math.max(15,+v('pgo-r')||90),cardioRem:chk('pgo-rem'),chrono:chk('pgo-ch')});toast('Objectifs enregistrés');break;
  case'ps-slot':{const s=v('psl-s'),en=v('psl-e');if(!s||!en||toMin(en)<=toMin(s)){toast('Heures invalides');return}putMain({slots:[...(st.slots||[]),{id:uid(),kind:v('psl-k'),lab:v('psl-lab'),dow:+v('psl-d'),s,e:en}]});toast('Créneau ajouté');break}
@@ -540,4 +572,90 @@ document.addEventListener('submit',e=>{const fm=e.target,f=fm.dataset.f||'';if(!
  case'ps-sets':break;
  }});
 (function(){if(navigator.mediaDevices&&window.indexedDB)setTimeout(()=>{idbKeys('rec').then(k=>{if(k.length)recRefresh()})},1500)})();
-window.MHP={liveQuiet,FG,exoList,sessions,liveSess,muscleSets,weekType,persoBusy,routineStreak,habStreak,habRate,exportFiles,suggest,records};
+/* ================= Figurine : réglages d'apparence ================= */
+const AV_SKIN0='#c78a60',AV_SKINS=['#f1d2bb','#e0ae8a','#c78a60','#a2643f','#7a462a','#53301d'],AV_HAIRS={court:'Courts',rase:'Rasés',crane:'Crâne rasé'};
+
+/* ================= Créneaux : correction des anciens réglages par défaut ================= */
+let pMigDone=false;
+function persoMig(){if(pMigDone||!synced)return;pMigDone=true;const m=S.pset.main;if(!m||!Array.isArray(m.slots))return;
+ const OLD={'mma-lun':'1|10:00|12:00','mma-jeu':'4|14:00|16:00'},isOld=s=>s&&s.kind==='mma'&&OLD[s.id]===`${s.dow}|${s.s}|${s.e}`;
+ if(!m.slots.some(isOld))return;const keep=m.slots.filter(s=>!isOld(s)),add=(PD.slots||[]).filter(n=>!keep.some(s=>s.id===n.id));putMain({slots:[...keep,...add]})}
+
+/* ================= Niveau, quêtes, trophées ================= */
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function heroLine(){const h=new Date().getHours(),Q=questsToday(),left=Q.filter(q=>!q.done).length;
+ return(h<5?'Encore debout ? 🌙':h<11?'Bonjour ☀️':h<18?'Bon après-midi':'Bonsoir 🌙')+' · '+(left?`${left} quête${left>1?'s':''} pour aujourd'hui`:'journée bouclée 🎉')}
+function xpTotal(){let x=0;sessions().forEach(()=>x+=60);list('pfight').forEach(()=>x+=50);list('pcardio').forEach(c=>x+=Math.min(120,+c.dur||0));
+ Object.values(S.phlog||{}).forEach(l=>{x+=Object.values(l||{}).filter(Boolean).length*10});
+ Object.values(S.prout||{}).forEach(d=>{['m','s'].forEach(m=>{x+=Object.values((d||{})[m]||{}).filter(Boolean).length*3})});
+ list('pdlog').forEach(()=>x+=25);x+=lsGet('mh-breath',0)*10;x+=Object.keys(lsGet('mh-qdone',{})).length*0;return x}
+const LV_T=[[1,'Débutant'],[3,'Motivé'],[5,'Régulier'],[8,'Athlète'],[12,'Guerrier'],[16,'Champion'],[20,'Légende']];
+function xpInfo(){const xp=xpTotal(),lv=Math.floor((Math.sqrt(1+8*xp/100)-1)/2)+1,base=100*(lv-1)*lv/2,nxt=100*lv*(lv+1)/2;let title='';LV_T.forEach(([n,t])=>{if(lv>=n)title=t});
+ return{xp,lv,title,next:nxt-xp,pct:Math.round((xp-base)/(nxt-base)*100)}}
+function questsToday(){const k=today(),Q=[],h=new Date().getHours();
+ const H=habToday();if(H.length)Q.push({id:'hab',ic:'✅',t:`Coche tes habitudes`,sub:`${H.filter(x=>x.done).length}/${H.length} faites`,done:H.every(x=>x.done),xp:20,tab:'habits'});
+ const r=routineToday(),m=h<14?r.m:r.s;if(m.n)Q.push({id:'skin'+(h<14?'m':'s'),ic:'🧴',t:`Routine skincare du ${h<14?'matin':'soir'}`,sub:`${m.done}/${m.n} étapes`,done:m.done>=m.n,xp:15,tab:'skin'});
+ const moved=sessions().some(w=>dkey(new Date(w.start))===k)||list('pfight').some(f=>f.d===k)||list('pcardio').some(c=>c.d===k),pl=persoBusy(k).filter(x=>!x.done);
+ Q.push({id:'move',ic:'💪',t:pl.length?`Séance prévue : ${pl[0].t}`:'Bouge au moins 20 minutes',sub:pl.length?`${hhm(pl[0].s)}–${hhm(pl[0].e)}`:'salle, boxe ou cardio',done:moved,xp:40,tab:pl.length&&/mma|boxe/.test(pl[0].kind||'')?'boxe':pl.length&&pl[0].kind==='cardio'?'cardio':'salle'});
+ const dd=new Date().getDate()%2;
+ if(dd)Q.push({id:'dict',ic:'🗣️',t:'5 minutes de diction',sub:dictStreak()?`série de ${dictStreak()} j`:'',done:list('pdlog').some(x=>x.d===k),xp:25,tab:'diction'});
+ else Q.push({id:'breath',ic:'🌬️',t:'Une minute de respiration',sub:'avec ta figurine',done:lsGet('mh-breath-d','')===k,xp:10,act:'pbreath'});
+ return Q}
+function trophies(){const ses=sessions().length,F=list('pfight').length,C=list('pcardio'),km=C.reduce((a,c)=>a+(num(c.dist)||0),0),min=C.reduce((a,c)=>a+(+c.dur||0),0),eggs=lsGet('mh-eggs',[]);
+ const hs=habs().reduce((a,h)=>Math.max(a,habStreak(h)),0);
+ return[['first','🥇','Première séance','Terminer une séance de salle',ses>=1],['s10','💯','Habitué','10 séances de salle',ses>=10],['s50','🏛️','Pilier de la salle','50 séances de salle',ses>=50],
+  ['f10','🥊','Combattant','10 entraînements de boxe ou MMA',F>=10],['comp','🏆','Compétiteur','Un résultat de compétition',list('pcomp').some(c=>COMP_RES.includes(c.res))],
+  ['mara','🏃','Marathonien','42,2 km de cardio au total',km>=42.2],['h10','⏱️','Endurant','10 heures de cardio',min>=600],
+  ['skin7','✨','Peau nette','Routine skincare 7 jours de suite',routineStreak()>=7],['dict7','🗣️','Orateur','Diction 7 jours de suite',dictStreak()>=7],
+  ['hab14','✅','Discipliné','Une habitude tenue 14 fois de suite',hs>=14],['zen','🧘','Zen','10 respirations guidées',lsGet('mh-breath',0)>=10],
+  ['lv10','⭐','Niveau 10','Atteindre le niveau 10',xpInfo().lv>=10],['egg','🥚','Curieux','Trouver un secret caché',eggs.length>=1],['egg5','🕵️','Détective','Trouver les 6 secrets',eggs.length>=6]].map(([id,i,n,d,ok])=>({id,i,n,d,ok:!!ok}))}
+function trophyPanel(){const T=trophies(),eggs=lsGet('mh-eggs',[]).length;return`<section class="card ptroph" id="ptroph"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🏆 Trophées</h2><small>${T.filter(t=>t.ok).length}/${T.length} · secrets ${eggs}/6</small></div>
+ <div class="trg">${T.map(t=>`<button class="tr ${t.ok?'on':''}" data-a="ptrinfo" data-v="${esc(t.n+' : '+t.d+(t.ok?' ✓':''))}"><span>${t.i}</span><small>${esc(t.n)}</small></button>`).join('')}</div>
+ <p class="mut" style="font-size:13px;margin:10px 0 0">Des secrets se cachent dans ta figurine et dans le ciel… À toi de les trouver.</p></section>`}
+function questFx(){if(route()==='perso')render(true)}
+/* fêtes : quête finie, trophée débloqué, niveau gagné */
+function checkRewards(){if(!synced)return;const k=today(),Q=questsToday(),seen=lsGet('mh-q-'+k,null),T=trophies().filter(t=>t.ok).map(t=>t.id),tseen=lsGet('mh-troph',null),lv=xpInfo().lv,lseen=lsGet('mh-lv',null);
+ if(seen===null||tseen===null||lseen===null){lsSet('mh-q-'+k,Q.filter(q=>q.done).map(q=>q.id));lsSet('mh-troph',T);lsSet('mh-lv',lv);return}
+ const nq=Q.filter(q=>q.done&&!seen.includes(q.id)),nt=T.filter(t=>!tseen.includes(t));
+ if(nq.length){lsSet('mh-q-'+k,[...seen,...nq.map(q=>q.id)]);toast(`✨ Quête réussie : ${nq[0].t} (+${nq[0].xp} XP)`);avDo(Q.every(q=>q.done)?'victoire':'flex',{quiet:true});confetti(null,Q.every(q=>q.done)?140:60)}
+ if(nt.length){lsSet('mh-troph',T);const t=trophies().find(x=>x.id===nt[0]);setTimeout(()=>{toast(`🏆 Trophée débloqué : ${t.n}`);avDo('victoire');confetti(null,120)},nq.length?2400:0)}
+ if(lv>lseen){lsSet('mh-lv',lv);setTimeout(()=>{avSay(`Niveau ${lv} ! ${xpInfo().title} 🎉`);confetti(null,100)},800)}else if(lv<lseen)lsSet('mh-lv',lv)}
+/* ================= Secrets ================= */
+function easterFound(k){const e=lsGet('mh-eggs',[]);if(e.includes(k))return;e.push(k);lsSet('mh-eggs',e);setTimeout(()=>{toast(`🥚 Secret trouvé ! (${e.length}/6)`);confetti(null,90)},300)}
+function nightEgg(){const h=new Date().getHours();if(h>=0&&h<5&&!ui.nightEgg){ui.nightEgg=1;easterFound('nuit')}}
+let keyBuf='';const KONAMI='ArrowUpArrowUpArrowDownArrowDownArrowLeftArrowRightArrowLeftArrowRightba';
+document.addEventListener('keydown',e=>{if(route()!=='perso'||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;keyBuf=(keyBuf+e.key).slice(-60);
+ if(keyBuf.endsWith(KONAMI)){keyBuf='';AV.disco=performance.now()+10000;avDo('danse',{dur:9.5});avSay('🪩 Mode disco activé !');easterFound('konami')}
+ else if(keyBuf.toLowerCase().endsWith('mouss')){keyBuf='';avDo('flex',{quiet:true});avSay('C\'est moi ! 😎');easterFound('nom')}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-a="pbreath"]')){e.preventDefault();const h=document.getElementById('fig-host');if(h)h.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>avBreath(),400)}});
+function breathDone(){lsSet('mh-breath',lsGet('mh-breath',0)+1);lsSet('mh-breath-d',today());checkRewards();questFx()}
+
+/* ================= Minuteur de rounds (boxe) avec combos annoncés ================= */
+const COMBOS=['Jab','Jab, cross','Jab, cross, crochet','Double jab, cross','Cross, crochet, cross','Uppercut, crochet','Jab, cross, low kick','Esquive, cross','Crochet au corps, crochet à la tête','Jab, jab, cross, crochet','Low kick','Middle kick','Genou !','Sprawl !','Jab, cross, esquive, cross','Uppercut, uppercut, crochet'];
+const RT={on:false,ph:'',n:0,end:0,iv:0,next:0,combo:''};
+function rtCfg(){return{r:3,rd:180,rs:60,voix:true,...(pm().rt||{})}}
+function rtSpeak(t){if(!rtCfg().voix||!('speechSynthesis'in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1.15;speechSynthesis.speak(u)}catch(e){}}
+function rtBell(n=1){try{unlockAudio();if(!actx)return;for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime+i*.28;o.type='triangle';o.frequency.value=1318;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.4,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+.9);o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+.95)}}catch(e){}}
+function rtCmd(c){const cf=rtCfg();
+ if(c==='start'){unlockAudio();Object.assign(RT,{on:true,ph:'prep',n:1,end:Date.now()+5000,next:0,combo:'Prépare-toi'});rtSpeak('Prêt ? Ça commence dans 5 secondes');clearInterval(RT.iv);RT.iv=setInterval(rtTick,250)}
+ else if(c==='stop'){RT.on=false;clearInterval(RT.iv);try{speechSynthesis.cancel()}catch(e){}}
+ else if(c==='voix')putMain({rt:{...cf,voix:!cf.voix}});
+ else if(/^[rds][+-]$/.test(c)){const k={r:'r',d:'rd',s:'rs'}[c[0]],st={r:1,rd:30,rs:15}[k],mn={r:1,rd:30,rs:15}[k],mx={r:15,rd:600,rs:180}[k];putMain({rt:{...cf,[k]:Math.max(mn,Math.min(mx,cf[k]+(c[1]==='+'?st:-st)))}})}
+ rtShow(true)}
+function rtTick(){const cf=rtCfg(),now=Date.now();if(!RT.on){clearInterval(RT.iv);return}
+ if(now>=RT.end){if(RT.ph==='prep'||RT.ph==='rest'){RT.ph='round';RT.end=now+cf.rd*1000;RT.next=now+2500;rtBell(1);rtSpeak('Round '+RT.n);RT.combo='Round '+RT.n}
+  else{rtBell(3);if(RT.n>=cf.r){RT.on=false;RT.combo='Terminé, bravo ! 🎉';rtSpeak('Terminé, bravo !');clearInterval(RT.iv);avDo('victoire',{quiet:true});confetti(null,120)}else{RT.ph='rest';RT.n++;RT.end=now+cf.rs*1000;RT.combo='Repos, respire';rtSpeak('Repos')}}}
+ else if(RT.ph==='round'&&now>=RT.next){RT.combo=pick(COMBOS);rtSpeak(RT.combo);RT.next=now+3500+Math.random()*3500;if(AV.ready&&!AV.act)avDo('garde',{quiet:true})}
+ else if(RT.ph==='round'&&RT.end-now<10500&&RT.end-now>10000){rtSpeak('Dix secondes !')}
+ rtShow()}
+function rtShow(full){const el=document.getElementById('prt');if(!el)return;const cf=rtCfg(),b=el.querySelector('.rtbig b'),key=RT.on+'|'+RT.ph+'|'+RT.n;
+ if(full||!b||el.dataset.k!==key){el.outerHTML=roundCard();const n=document.getElementById('prt');if(n)n.dataset.k=key;return}
+ b.textContent=mmss(Math.max(0,RT.end-Date.now()));const sp=el.querySelector('.rtbig span');if(sp.textContent!==RT.combo)sp.textContent=RT.combo}
+function roundCard(){const cf=rtCfg(),left=RT.on?Math.max(0,RT.end-Date.now()):0,cls=RT.on?RT.ph:'';
+ return`<section class="card prt ${cls}" id="prt"><div class="row" style="justify-content:space-between"><h2 style="margin:0">⏱️ Minuteur de rounds</h2><button class="fbtn ${cf.voix?'on':''}" data-a="prt" data-v="voix" title="Combos annoncés à voix haute">🔊 Voix</button></div>
+ ${RT.on||RT.combo?`<div class="rtbig"><small>${RT.on?(RT.ph==='round'?'Round '+RT.n+' / '+cf.r:RT.ph==='rest'?'Repos · ensuite round '+RT.n:'Préparation'):''}</small><b>${RT.on?mmss(left):'—'}</b><span>${esc(RT.combo||'')}</span></div>`:''}
+ ${RT.on?`<button class="btn x" data-a="prt" data-v="stop">Arrêter</button>`:`<div class="rtset">${[['r','Rounds',cf.r],['d','Round',mmss(cf.rd*1000)],['s','Repos',mmss(cf.rs*1000)]].map(([k,n,v])=>`<div><small>${n}</small><div class="row"><button class="fbtn" data-a="prt" data-v="${k}-">−</button><b>${v}</b><button class="fbtn" data-a="prt" data-v="${k}+">+</button></div></div>`).join('')}</div><button class="btn" data-a="prt" data-v="start">▶ Lancer</button>`}
+ <small class="mut" style="display:block;margin-top:8px">Les combos sont annoncés au hasard pendant le round (jab, cross, crochet, low kick…). Garde l'écran allumé.</small></section>`}
+
+window.MHP={xpInfo,questsToday,trophies,AV,avDo,RT,rtCmd,liveQuiet,FG,exoList,sessions,liveSess,muscleSets,weekType,persoBusy,routineStreak,habStreak,habRate,exportFiles,suggest,records};

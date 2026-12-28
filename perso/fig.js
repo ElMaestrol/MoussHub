@@ -2,13 +2,14 @@
 /* Three.js r147 (UMD), chargé à la demande. Rendu « à la demande » : une image n'est calculée
    que si quelque chose change, et jamais quand la figurine n'est pas visible. */
 const TJS='https://cdn.jsdelivr.net/npm/three@0.147.0/';
-const TJS_FILES=['build/three.min.js','examples/js/controls/OrbitControls.js','examples/js/loaders/GLTFLoader.js'];
+const TJS_FILES=['build/three.min.js','examples/js/controls/OrbitControls.js','examples/js/loaders/GLTFLoader.js','examples/js/environments/RoomEnvironment.js'];
 const IS_MOB=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const GLB_MAX_MB=80,GLB_ADV_MB=20;
 let tjsP=null;
 function loadScript(u){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.async=false;s.onload=ok;s.onerror=()=>ko(new Error('script'));document.head.append(s)})}
-function figLib(){if(tjsP)return tjsP;tjsP=(async()=>{if(!window.THREE){await loadScript(TJS+TJS_FILES[0])}for(const f of TJS_FILES.slice(1)){const k=f.includes('Orbit')?'OrbitControls':'GLTFLoader';if(!THREE[k])await loadScript(TJS+f)}return true})().catch(e=>{tjsP=null;throw e});return tjsP}
-function hasWebGL(){try{const c=document.createElement('canvas');return!!(window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(e){return false}}
+function figLib(){if(tjsP)return tjsP;tjsP=(async()=>{if(!window.THREE){await loadScript(TJS+TJS_FILES[0])}for(const f of TJS_FILES.slice(1)){const k=f.split('/').pop().replace('.js','');if(!THREE[k])await loadScript(TJS+f)}return true})().catch(e=>{tjsP=null;throw e});return tjsP}
+let _hasGL=null;
+function hasWebGL(){if(_hasGL!==null)return _hasGL;try{const c=document.createElement('canvas'),g=window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl'));_hasGL=!!g;if(g){const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}catch(e){_hasGL=false}return _hasGL}
 
 /* ---------- silhouette : description partagée par la 3D et le repli SVG ----------
    [zone, x, y, z, rx, ry, rz, rotZ, type, miroir]   type : s = peau, m = muscle, z = zone (peau cliquable), l = lèvres, c = cœur, h = cheveux
@@ -45,7 +46,7 @@ const ZN={head:'Tête · habitudes et mental',face:'Visage · skincare',mouth:'B
 const zoneName=z=>MU[z]||ZN[z]||SZ_NAMES[z]||z;
 const SKINS=['#f3d3bd','#e8b896','#c68a62','#a0663f','#7a4a2c','#4e2f1d'];
 const HAIRS={court:'Court',rase:'Rasé',boucle:'Bouclé',afro:'Afro',long:'Long',aucun:'Sans'};
-function figCfg(){return{h:178,w:78,b:3,skin:'#a0663f',hair:'court',hc:'#1d1612',...(S.pset.fig||{})}}
+function figCfg(){return{h:178,w:78,b:3,skin:'#a0663f',skinAv:'',hair:'court',hc:'#1d1612',short:'#2e4a7d',...(S.pset.fig||{})}}
 function silParts(cfg){const g=Math.max(.85,Math.min(1.4,.86+(cfg.w/((cfg.h/100)**2)-22)*.03)),b=+cfg.b||3,mb=.9+.05*b,sw=(b-3)*.01;
  const out=[];SIL.forEach(p=>{let[z,x,y,zz,rx,ry,rz,rot,k,mir]=p;const torso=y>.85&&y<1.47&&Math.abs(x)<.17;
   if(torso||(k==='s'&&Math.abs(x)<.2&&y>.6)){rx*=g;rz*=g}else if(y<1.47&&k!=='z'){rx*=Math.sqrt(g);rz*=Math.sqrt(g)}
@@ -65,31 +66,39 @@ const MAT={};
 function figInit(){if(FG.r)return true;if(!window.THREE||!THREE.OrbitControls)return false;
  try{if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false;const c=document.createElement('canvas');c.className='figcv';
   const r=new THREE.WebGLRenderer({canvas:c,antialias:!IS_MOB||devicePixelRatio<3,alpha:true,powerPreference:'default'});
-  r.setPixelRatio(Math.min(devicePixelRatio||1,IS_MOB?1.75:2));r.outputEncoding=THREE.sRGBEncoding;
+  r.setPixelRatio(Math.min(devicePixelRatio||1,IS_MOB?1.6:2));r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.setClearColor(0,0);
   const sc=new THREE.Scene();
-  sc.add(new THREE.HemisphereLight(0xffffff,0x3a3f55,.95));
-  const k=new THREE.DirectionalLight(0xffffff,.85);k.position.set(1.2,2.4,2.2);sc.add(k);
-  const rim=new THREE.DirectionalLight(0xaab8ff,.55);rim.position.set(-1.4,1.8,-2.2);sc.add(rim);
-  // ombre au sol (dégradé)
-  const g=document.createElement('canvas');g.width=g.height=128;const gx=g.getContext('2d'),gr=gx.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#000');gx.fillStyle=gr;gx.fillRect(0,0,128,128);
-  const sh=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({color:0,alphaMap:new THREE.CanvasTexture(g),transparent:true,opacity:.28,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;sc.add(sh);
-  const cam=new THREE.PerspectiveCamera(30,1,.05,50);cam.position.set(0,.95,3.75);
-  const ctl=new THREE.OrbitControls(cam,c);ctl.target.set(0,.92,0);ctl.enablePan=false;ctl.enableDamping=false;ctl.rotateSpeed=.85;ctl.zoomSpeed=.9;ctl.minDistance=.7;ctl.maxDistance=7;ctl.minPolarAngle=.25;ctl.maxPolarAngle=Math.PI-.25;ctl.update();
-  ctl.addEventListener('change',()=>figReq());
-  c.addEventListener('pointerdown',figDown);c.addEventListener('pointerup',figUp);
-  c.addEventListener('webglcontextlost',e=>{e.preventDefault();FG.lost=true;FG.err='Le rendu 3D a été interrompu par le navigateur (mémoire).';render()});
+  if(THREE.RoomEnvironment){try{const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;pm.dispose()}catch(e){}}
+  const hemi=new THREE.HemisphereLight(0xe8f4ff,0xb8b0a0,.75);sc.add(hemi);
+  const k=new THREE.DirectionalLight(0xfff6e8,1.45);k.position.set(1.4,3,2.4);sc.add(k);
+  const fill=new THREE.DirectionalLight(0xdde8ff,.35);fill.position.set(-2,1.4,1.2);sc.add(fill);
+  const rim=new THREE.DirectionalLight(0xcfe0ff,.9);rim.position.set(-1.2,2.4,-2.6);sc.add(rim);FG.L={hemi,key:k,rim};
+  // socle arrondi + ombre douce
+  const pod=new THREE.Group();const top=new THREE.Mesh(new THREE.CylinderGeometry(.62,.66,.07,72),new THREE.MeshStandardMaterial({color:'#fbf7ef',roughness:.55}));top.position.y=-.035;pod.add(top);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.645,.012,10,96),new THREE.MeshStandardMaterial({color:'#ffc58f',emissive:'#ff9f5a',emissiveIntensity:.35,roughness:.4}));ring.rotation.x=Math.PI/2;ring.position.y=-.002;pod.add(ring);FG.ring=ring;
+  const g=document.createElement('canvas');g.width=g.height=128;const gx=g.getContext('2d'),gr=gx.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'#fff');gr.addColorStop(.55,'#777');gr.addColorStop(1,'#000');gx.fillStyle=gr;gx.fillRect(0,0,128,128);
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(.95,.95),new THREE.MeshBasicMaterial({color:'#4a3a30',alphaMap:new THREE.CanvasTexture(g),transparent:true,opacity:.32,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;pod.add(sh);sc.add(pod);
+  const cam=new THREE.PerspectiveCamera(30,1,.05,50);cam.position.set(0,1.0,4.6);
+  const ctl=new THREE.OrbitControls(cam,c);ctl.target.set(0,.8,0);ctl.enablePan=false;ctl.enableDamping=false;ctl.rotateSpeed=.85;ctl.zoomSpeed=.9;ctl.minDistance=.7;ctl.maxDistance=7;ctl.minPolarAngle=.25;ctl.maxPolarAngle=Math.PI/2+.12;ctl.update();
+  ctl.addEventListener('change',()=>{figReq();if(typeof avWake==='function')avWake()});
+  c.addEventListener('pointerdown',figDown);c.addEventListener('pointerup',figUp);c.addEventListener('pointercancel',()=>clearTimeout(FG.lp));c.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-FG.downX,e.clientY-FG.downY)>8)clearTimeout(FG.lp)});
+  c.addEventListener('webglcontextlost',e=>{e.preventDefault();clearTimeout(FG.lostT);FG.lostT=setTimeout(()=>{FG.lost=true;FG.err='Le rendu 3D a été interrompu par le navigateur (mémoire).';render()},4000)});c.addEventListener('webglcontextrestored',()=>{clearTimeout(FG.lostT);figReq()});
   const lab=document.createElement('div');lab.className='figlab';
-  Object.assign(FG,{ok:true,r,scene:sc,cam,ctl,canvas:c,lab});
+  Object.assign(FG,{ok:true,r,scene:sc,cam,ctl,canvas:c,lab});figSky();
   new ResizeObserver(()=>figSize()).observe(c);
   if('IntersectionObserver'in window)new IntersectionObserver(es=>{FG.vis=es.some(e=>e.isIntersecting);if(FG.vis)figReq()}).observe(c);else FG.vis=true;
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)figReq()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){figSky();figReq()}});
   return true}catch(e){FG.err='WebGL indisponible ('+(e.message||e)+')';return false}}
+/* zoom : molette (ordinateur), boutons + / −, pincement (géré par OrbitControls) */
+function figZoom(f){if(!FG.r)return;const t=FG.ctl.target,d=FG.cam.position.clone().sub(t),L=Math.max(FG.ctl.minDistance,Math.min(FG.ctl.maxDistance,d.length()*f));FG.cam.position.copy(t).add(d.setLength(L));FG.ctl.update();figReq();if(typeof avWake==='function')avWake()}
+function figWheel(e){if(!FG.r||e.ctrlKey&&!e.deltaY)return;e.preventDefault();e.stopPropagation();const dy=e.deltaMode===1?e.deltaY*33:e.deltaMode===2?e.deltaY*400:e.deltaY;figZoom(Math.pow(1.0018,Math.max(-300,Math.min(300,dy))))}
 function figSize(){if(!FG.r||!FG.canvas.isConnected)return;const w=FG.canvas.clientWidth,h=FG.canvas.clientHeight;if(!w||!h)return;FG.r.setSize(w,h,false);FG.cam.aspect=w/h;FG.cam.updateProjectionMatrix();figReq()}
 function figReq(){if(FG.raf||!FG.r)return;FG.raf=requestAnimationFrame(figDraw)}
-function figDraw(){FG.raf=0;if(!FG.r||!FG.canvas.isConnected||document.hidden||!FG.vis)return;
+function figDraw(){FG.raf=0;if(!FG.r||!FG.canvas.isConnected||document.hidden||!FG.vis)return;figDrawNow()}
+function figDrawNow(){if(typeof figSky==='function'&&AV.disco)figSky();
  if(FG.anim){const a=FG.anim,t=Math.min(1,(performance.now()-a.t0)/a.d),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;FG.cam.position.lerpVectors(a.p0,a.p1,e);FG.ctl.target.lerpVectors(a.q0,a.q1,e);FG.ctl.update();if(t<1)figReq();else FG.anim=null}
- FG.r.render(FG.scene,FG.cam);figLabel()}
-function figMount(host){if(!host)return;FG.host=host;if(!FG.canvas.isConnected||FG.canvas.parentNode!==host){host.prepend(FG.canvas);host.append(FG.lab)}FG.vis=true;requestAnimationFrame(()=>{figSize();figReq()})}
+ if(FG.anim)figReq();FG.r.render(FG.scene,FG.cam);figLabel()}
+function figMount(host){if(!host)return;FG.host=host;if(!FG.canvas.isConnected||FG.canvas.parentNode!==host){host.prepend(FG.canvas);host.append(FG.lab)}if(!host.dataset.wh){host.dataset.wh=1;host.addEventListener('wheel',figWheel,{passive:false,capture:true})}FG.vis=true;requestAnimationFrame(()=>{figSize();figReq()})}
 
 /* ---------- matériaux et construction de la silhouette ---------- */
 function shade(hex,f){const c=new THREE.Color(hex);c.offsetHSL(0,f>0?.02:0,f);return c}
@@ -105,7 +114,7 @@ function figBuildSil(){const cfg=figCfg();if(FG.sil){FG.scene.remove(FG.sil);FG.
 /* Carte de chaleur : séries des 7 derniers jours par muscle */
 const HEAT=[[0,'#8d94a3','0'],[.01,'#4f8fdc','< 4'],[4,'#2f9a6a','4–9'],[10,'#e08a3c','10–20'],[20.01,'#c9474d','> 20']];
 const heatCol=v=>{let c=HEAT[0][1];HEAT.forEach(([t,col])=>{if(v>=t)c=col});return c};
-function figPaint(){if(!FG.sil)return;const hv=FG.heat?muscleSets(7):null;
+function figPaint(){if(AV.ready)avPaint();if(!FG.sil)return;const hv=FG.heat?muscleSets(7):null;
  FG.sil.traverse(o=>{if(!o.isMesh||!o.userData.zone||o.material===MAT.lip)return;const z=o.userData.zone,mat=o.material;
   if(MU[z]){mat.color.set(hv?heatCol(hv[z]||0):MAT.mus.color)}
   else if(z!=='coeur'&&mat!==MAT.hair)mat.color.set(hv?'#c7cbd3':MAT.skin.color);
@@ -144,7 +153,7 @@ async function figLoadScan(id,force){if(!id)return;if(FG.loading===id)return;if(
    while(off<meta.size){figMsg(`Téléchargement depuis Drive… ${Math.round(off/meta.size*100)} %`,off/meta.size*100);
     let r,tries=0;for(;;){try{r=(await mcp.callTool('MoussHub','glb_chunk',{id,start:off,len:Math.min(CH,meta.size-off)})).payload;break}catch(e){if(++tries>=3)throw new Error('téléchargement interrompu ('+(e.code||e.message||'erreur')+')')}}
     const part=b64u8(r.b64);if(!part.length)throw new Error('morceau vide');u.set(part,off);off+=part.length}
-   buf=u.buffer;idbPut('glb',id,{modified:meta.modified,buf,name:meta.name});(await idbKeys('glb')).filter(k=>k!==id).forEach(k=>idbDel('glb',k))}
+   buf=u.buffer;idbPut('glb',id,{modified:meta.modified,buf,name:meta.name});(await idbKeys('glb')).filter(k=>k!==id&&!String(k).startsWith('av:')).forEach(k=>idbDel('glb',k))}
   figMsg('Préparation du modèle…',100);await new Promise(r=>setTimeout(r,30));
   const gltf=await new Promise((ok,ko)=>new THREE.GLTFLoader().parse(buf,'',ok,e=>ko(e)));
   await figPrepScan(gltf.scene,meta);FG.scanMeta={...meta,mb};figMsg('');figShowScan();render()}
@@ -168,8 +177,8 @@ function figZones(){if(!FG.zones)return;while(FG.zones.children.length){const c=
   m.position.set(v.x,v.y,v.z);m.scale.set(v.sx,v.sy,v.sz);m.userData.zone=szDef(k)[1];m.userData.key=k;m.renderOrder=2;FG.zones.add(m)});figPaintZones()}
 function figPaintZones(){if(!FG.zones)return;FG.zones.children.forEach(m=>{const on=FG.cal?(m.userData.key===FG.calKey||(FG.calSym&&m.userData.key.replace(/_[lr]$/,'')===FG.calKey.replace(/_[lr]$/,''))):(FG.sel&&m.userData.zone===FG.sel);const show=FG.cal||on;
   m.material.colorWrite=show;m.material.opacity=on?(FG.cal?.5:.35):show?.12:0;m.material.color.set(on?'#5865d0':'#9aa3ff')});figReq()}
-function figShowScan(){if(FG.sil)FG.sil.visible=FG.mode!=='scan';if(FG.scan)FG.scan.visible=FG.mode==='scan';figReq()}
-function figSetMode(m){FG.mode=m;FG.sel='';FG.cal=false;if(m==='scan'&&!FG.scan){const id=(S.pset.main||{}).glb;if(id)figLoadScan(id)}figShowScan();figPaint();figPaintZones()}
+function figShowScan(){const sc=FG.mode==='scan';if(AV.root)AV.root.visible=!sc&&AV.ready;if(FG.sil)FG.sil.visible=!sc&&!AV.ready;if(FG.scan)FG.scan.visible=sc;figReq()}
+function figSetMode(m){if(m==='sil')m='avatar';FG.mode=m;if(m!=='scan'&&!AV.ready)avLoad();FG.sel='';FG.cal=false;if(m==='scan'&&!FG.scan){const id=(S.pset.main||{}).glb;if(id)figLoadScan(id)}figShowScan();figPaint();figPaintZones()}
 
 /* Allègement par regroupement de sommets (position + UV) : garde la texture lisible. */
 function simplifyGeo(geo,target){const pos=geo.attributes.position,uv=geo.attributes.uv,n=pos.count;
@@ -190,16 +199,25 @@ function figPick(e){const rc=figRay(e);
  if(FG.mode==='scan'&&FG.zones){const h=rc.intersectObjects(FG.zones.children,false);if(!h.length)return null;h.sort((a,b)=>vol(a.object)-vol(b.object));return h[0].object}
  if(!FG.sil)return null;const h=rc.intersectObjects(FG.sil.children,false).filter(x=>x.object.userData.zone||x.object.material===MAT.hair);if(!h.length)return null;return h[0].object.userData.zone?h[0].object:(h.find(x=>x.object.userData.zone)||{}).object||null}
 const vol=o=>o.scale.x*o.scale.y*o.scale.z;
-function figDown(e){FG.downX=e.clientX;FG.downY=e.clientY;FG.downT=performance.now()}
-function figUp(e){if(Math.hypot(e.clientX-FG.downX,e.clientY-FG.downY)>8||performance.now()-FG.downT>450)return;
+function figDown(e){FG.downX=e.clientX;FG.downY=e.clientY;FG.downT=performance.now();clearTimeout(FG.lp);
+ if(AV.ready&&FG.mode!=='scan'&&!FG.cal)FG.lp=setTimeout(()=>{const h=avPick({clientX:FG.downX,clientY:FG.downY});if(h&&!h.none){FG.lpDone=true;avDo('rire')}},650)}
+function figUp(e){clearTimeout(FG.lp);if(FG.lpDone){FG.lpDone=false;return}if(Math.hypot(e.clientX-FG.downX,e.clientY-FG.downY)>8||performance.now()-FG.downT>450)return;
  if(FG.cal){figCalPlace(e);return}
  const now=performance.now(),dbl=now-FG.tapT<330&&Math.hypot(e.clientX-FG.tapX,e.clientY-FG.tapY)<30;FG.tapT=dbl?0:now;FG.tapX=e.clientX;FG.tapY=e.clientY;
+ if(AV.ready&&FG.mode!=='scan'){avWake();const h=avPick(e);
+  if(!h||h.none||!h.zone){if(!dbl){FG.sel='';FG.selV=null;figPaint();if(typeof persoZone==='function')persoZone('')}return}
+  const z=h.zone;if(z==='head'||z==='face'){AV.headTaps=AV.headTaps.filter(t=>now-t<2500);AV.headTaps.push(now);if(AV.headTaps.length>=5){AV.headTaps=[];FG.sel='';figPaint();if(typeof persoZone==='function')persoZone('');figView('front');avDo('danse');easterFound('tete');return}}
+  if(dbl&&z===FG.lastTap){figFocusPt(h.point,z)}else if(!AV.act)avDo('hoche',{quiet:true});
+  FG.lastTap=z;FG.sel=z;FG.selV=h.v;figPaint();if(typeof persoZone==='function')persoZone(z);return}
  const o=figPick(e);if(!o){if(!dbl){FG.sel='';figPaint();figPaintZones();if(typeof persoZone==='function')persoZone('')}return}
  const z=o.userData.zone;if(dbl&&z===FG.lastTap)figFocus(o);FG.lastTap=z;FG.sel=z;figPaint();figPaintZones();if(typeof persoZone==='function')persoZone(z)}
+const NEAR=['face','mouth','head','coeur','fists','neck'];
+function figFocusPt(p,z){const dir=FG.cam.position.clone().sub(FG.ctl.target).normalize();figAnim(p.clone().add(dir.multiplyScalar(NEAR.includes(z)?.75:1.1)),p.clone())}
 function figFocus(o){const p=new THREE.Vector3();o.getWorldPosition(p);const dir=FG.cam.position.clone().sub(FG.ctl.target).normalize();figAnim(p.clone().add(dir.multiplyScalar(['face','mouth','head','coeur','fists','neck'].includes(o.userData.zone)?.75:1.1)),p)}
 function figAnim(pos,tgt){FG.anim={t0:performance.now(),d:480,p0:FG.cam.position.clone(),p1:pos,q0:FG.ctl.target.clone(),q1:tgt};figReq()}
-function figView(v){if(!FG.r)return;const t=new THREE.Vector3(0,.92,0),d=3.75;figAnim(new THREE.Vector3(0,.95,v==='back'?-d:d),t)}
+function figView(v){if(!FG.r)return;const t=new THREE.Vector3(0,.8,0),d=4.6;figAnim(new THREE.Vector3(0,1.0,v==='back'?-d:d),t)}
 function figLabel(){const l=FG.lab;if(!l)return;if(!FG.sel||FG.cal){l.hidden=true;return}
+ if(AV.ready&&FG.mode!=='scan'){const p=avZonePos(FG.sel,new THREE.Vector3());if(!p){l.hidden=true;return}p.project(FG.cam);const w=FG.canvas.clientWidth,h=FG.canvas.clientHeight;l.hidden=false;l.textContent=zoneName(FG.sel);l.style.left=Math.max(8,Math.min(w-8,(p.x+1)/2*w))+'px';l.style.top=Math.max(20,(1-p.y)/2*h-18)+'px';return}
  let o=null;const root=FG.mode==='scan'?FG.zones:FG.sil,grp=SZ_GROUP[FG.sel]||[];if(root)root.children.forEach(m=>{const z=m.userData.zone;if(!o&&(z===FG.sel||grp.includes(z)))o=m});if(!o){l.hidden=true;return}
  const p=new THREE.Vector3();o.getWorldPosition(p);p.project(FG.cam);const w=FG.canvas.clientWidth,h=FG.canvas.clientHeight;l.hidden=false;l.textContent=zoneName(FG.sel);
  l.style.left=Math.max(8,Math.min(w-8,(p.x+1)/2*w))+'px';l.style.top=Math.max(20,(1-p.y)/2*h-18)+'px'}
