@@ -412,6 +412,8 @@ function vPReglages(){const st=pm(),f=figCfg(),zd=S.pset.zones||{};
   <h3 style="margin-top:14px">Séance ponctuelle</h3><form class="form" data-f="ps-plan"><label>Activité<select id="ppl-k">${Object.entries(SLOT_K).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></label><label>Date<input id="ppl-d" type="date" value="${today()}" required></label><label>Début<input id="ppl-s" type="time" value="18:00" required></label><label>Fin<input id="ppl-e" type="time" value="19:30" required></label><label>Nom<input id="ppl-t" placeholder="ex. Salle · Push"></label><button class="btn">Prévoir</button></form>
   ${list('pplan').filter(p=>p.d>=today()).sort((a,b)=>(a.d+a.s).localeCompare(b.d+b.s)).map(p=>`<div class="lrow"><b>${esc(dFr(p.d))} ${esc(p.s)}–${esc(p.e)}</b><span>${esc(p.t||SLOT_K[p.kind])}</span><button class="btn x s" data-a="pdel" data-c="pplan" data-id="${esc(p.id)}" aria-label="Supprimer">✕</button></div>`).join('')}</section>
  <section class="card"><h2>Export</h2><p style="margin:0 0 10px;font-size:15px">Toutes les données de la section en CSV (un fichier par rubrique), dans un dossier « Exports perso » à côté de tes données sur Drive.</p><button class="btn g" data-a="pexport">Exporter en CSV</button>${ui.pexp?`<p style="margin:8px 0 0">${ui.pexp.url?`✓ ${ui.pexp.n} fichiers : <a href="${esc(ui.pexp.url)}" target="_blank" rel="noopener">ouvrir le dossier ↗</a>`:esc(ui.pexp.err||'Export…')}</p>`:''}</section>
+ <section class="card"><h2>Performances</h2><label class="row" style="gap:8px"><input type="checkbox" data-a="peco" ${figEco()?'checked':''} style="width:22px;min-height:22px">3D allégée (moins fluide, mais plus légère pour l'ordinateur)</label>
+  <p class="mut" style="font-size:13px;margin:10px 0 0">Diagnostic : appli prête en ${window.__mhReady?(window.__mhReady/1000).toFixed(1)+' s':'—'} · carte graphique : ${esc((FG_GL.name||'inconnue').replace(/ANGLE \((.*)\)/,'$1').slice(0,80))}${_glSoft?' (rendu logiciel, lent)':''} · 3D niveau ${FG.lvl||0}/3${FG.fps?' · '+FG.fps+' img/s':''}${FG.lvlWhy?' ('+esc(FG.lvlWhy)+')':''}</p></section>
  </div>`}
 
 /* ---------- export CSV ---------- */
@@ -428,7 +430,7 @@ function exportFiles(){const t=ms=>ms?new Date(ms).toISOString().replace('T',' '
 /* ---------- carte d'accueil « Aujourd'hui perso » ---------- */
 function persoHomeCard(){const lv=liveSess(),tk=today(),pl=persoBusy(tk),H=habToday(),r=routineToday(),cd=cardioDue(),nc=nextComp(),empty=!pl.length&&!H.length&&!r.m.L.length&&!r.s.L.length&&!lv&&!nc;
  const nm=new Date().getHours()<14?'m':'s';
- return`<section class="card wc phome" style="--c:var(--warm);grid-column:1/-1">${wh('var(--warm)','Aujourd\'hui perso','<a href="#perso" class="btn g s" style="text-decoration:none">Perso</a>')}
+ return`<section class="card wc phome" style="--c:var(--c-perso);grid-column:1/-1">${wh('var(--c-perso)','Aujourd\'hui perso','<a href="#perso" class="btn g s" style="text-decoration:none">Perso</a>')}
  ${lv?`<a href="#p-live" class="pbanner" style="text-decoration:none;margin:0 0 8px"><b>Séance en cours</b><span class="btn s">Reprendre</span></a>`:''}
  ${pl.map(x=>`<div class="blk"><i style="background:var(--warm)"></i><div><b>${hhm(x.s)} – ${hhm(x.e)} · ${esc(x.t)}</b><br><small>${esc(x.sub)}</small></div>${x.kind==='salle'&&!lv?'<button class="btn s" data-a="phomestart">Démarrer</button>':''}</div>`).join('')}
  ${(r[nm].L.length)?`<small class="mut">${nm==='m'?'☀️ Routine du matin':'🌙 Routine du soir'} · ${r[nm].done}/${r[nm].n}</small>${routineList(nm)}`:''}
@@ -445,7 +447,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'psub':ui.psub=d.v;ui.pedit=null;rr();break;
  case'pback':e.preventDefault();ui.ptab='salle';ui.psub=d.v;location.hash='perso';break;
  case'pfmode':ui.fmode=d.v;FG.sel='';FG.err='';if(d.v!==st.mode)putMain({mode:d.v});ui.pzone='';if(FG.ok)figSetMode(d.v);rr();break;
- case'pfview':if(d.v==='flip'){figView(FG.cam&&FG.ctl&&FG.cam.position.z<FG.ctl.target.z?'front':'back');break}if(d.v==='reset'){FG.sel='';ui.pzone='';figPaint();figPaintZones();figView('front');rr()}else figView(d.v);break;
+ case'peco':{const on=b.checked;try{localStorage.setItem('mh-fig-eco',on?'1':'0')}catch(x){}FG.lvl=on?Math.max(FG.lvl||0,2):(_glSoft?2:0);FG.lvlWhy=on?'choisi dans les réglages':'';if(FG.r)figSize();break}case'pfview':if(d.v==='flip'){figView(FG.cam&&FG.ctl&&FG.cam.position.z<FG.ctl.target.z?'front':'back');break}if(d.v==='reset'){FG.sel='';ui.pzone='';figPaint();figPaintZones();figView('front');rr()}else figView(d.v);break;
  case'pf2v':ui.f2v=d.v;rr();break;
  case'pact':if(d.v==='respire')avBreath();else avDo(d.v);break;
  case'pzoom':figZoom(d.v==='in'?1/1.25:1.25);break;

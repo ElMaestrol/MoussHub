@@ -8,8 +8,9 @@ const GLB_MAX_MB=80,GLB_ADV_MB=20;
 let tjsP=null;
 function loadScript(u){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.async=false;s.onload=ok;s.onerror=()=>ko(new Error('script'));document.head.append(s)})}
 function figLib(){if(tjsP)return tjsP;tjsP=(async()=>{if(!window.THREE){await loadScript(TJS+TJS_FILES[0])}for(const f of TJS_FILES.slice(1)){const k=f.split('/').pop().replace('.js','');if(k==='meshopt_decoder'?!window.MeshoptDecoder:!THREE[k])await loadScript(TJS+f)}return true})().catch(e=>{tjsP=null;throw e});return tjsP}
-let _hasGL=null;
-function hasWebGL(){if(_hasGL!==null)return _hasGL;try{const c=document.createElement('canvas'),g=window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl'));_hasGL=!!g;if(g){const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}catch(e){_hasGL=false}return _hasGL}
+let _hasGL=null,_glSoft=false;
+const FG_GL={name:''};
+function hasWebGL(){if(_hasGL!==null)return _hasGL;try{const c=document.createElement('canvas'),g=window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl'));_hasGL=!!g;if(g){try{const di=g.getExtension('WEBGL_debug_renderer_info'),rn=String(di?g.getParameter(di.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER));_glSoft=/swiftshader|llvmpipe|softpipe|software|basic render/i.test(rn);FG_GL.name=rn}catch(e){}const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}catch(e){_hasGL=false}return _hasGL}
 
 /* ---------- silhouette : description partagée par la 3D et le repli SVG ----------
    [zone, x, y, z, rx, ry, rz, rotZ, type, miroir]   type : s = peau, m = muscle, z = zone (peau cliquable), l = lèvres, c = cœur, h = cheveux
@@ -65,10 +66,11 @@ const FG={ok:false,r:null,scene:null,cam:null,ctl:null,canvas:null,lab:null,host
 const MAT={};
 function figInit(){if(FG.r)return true;if(!window.THREE||!THREE.OrbitControls)return false;
  try{if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false;const c=document.createElement('canvas');c.className='figcv';
-  const r=new THREE.WebGLRenderer({canvas:c,antialias:!IS_MOB||devicePixelRatio<3,alpha:true,powerPreference:'default'});
-  r.setPixelRatio(Math.min(devicePixelRatio||1,IS_MOB?1.6:2));r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.setClearColor(0,0);
+  hasWebGL();if(_glSoft||figEco())FG.lvl=2;
+  const r=new THREE.WebGLRenderer({canvas:c,antialias:!_glSoft&&(!IS_MOB||devicePixelRatio<3),alpha:true,powerPreference:'high-performance'});
+  r.setPixelRatio(figPR());r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.setClearColor(0,0);
   const sc=new THREE.Scene();
-  if(THREE.RoomEnvironment){try{const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;FG.envI=.35;pm.dispose()}catch(e){}}
+  if(THREE.RoomEnvironment&&!_glSoft){try{const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;FG.envI=.35;pm.dispose()}catch(e){}}
   // éclairage de studio photo : lumière principale latérale (modelé des muscles), contre-jour, peu d'ambiance
   const hemi=new THREE.HemisphereLight(0xf4f6fa,0x857c72,.42);sc.add(hemi);
   const k=new THREE.DirectionalLight(0xfff7ee,2.2);k.position.set(2.2,3.1,2.2);sc.add(k);
@@ -92,7 +94,20 @@ function figInit(){if(FG.r)return true;if(!window.THREE||!THREE.OrbitControls)re
 /* zoom : molette (ordinateur), boutons + / −, pincement (géré par OrbitControls) */
 function figZoom(f){if(!FG.r)return;const t=FG.ctl.target,d=FG.cam.position.clone().sub(t),L=Math.max(FG.ctl.minDistance,Math.min(FG.ctl.maxDistance,d.length()*f));FG.cam.position.copy(t).add(d.setLength(L));FG.ctl.update();figReq();if(typeof avWake==='function')avWake()}
 function figWheel(e){if(!FG.r||e.ctrlKey&&!e.deltaY)return;e.preventDefault();e.stopPropagation();const dy=e.deltaMode===1?e.deltaY*33:e.deltaMode===2?e.deltaY*400:e.deltaY;figZoom(Math.pow(1.0018,Math.max(-300,Math.min(300,dy))))}
-function figSize(){if(!FG.r||!FG.canvas.isConnected)return;const w=FG.canvas.clientWidth,h=FG.canvas.clientHeight;if(!w||!h)return;FG.r.setSize(w,h,false);FG.cam.aspect=w/h;FG.cam.updateProjectionMatrix();figReq()}
+function figSize(){if(!FG.r||!FG.canvas.isConnected)return;const w=FG.canvas.clientWidth,h=FG.canvas.clientHeight;if(!w||!h)return;FG.r.setPixelRatio(figPR(w*h));FG.r.setSize(w,h,false);FG.cam.aspect=w/h;FG.cam.updateProjectionMatrix();figReq()}
+/* ---------- régulateur : la 3D ne doit jamais bloquer l'appli ----------
+ niveau 0 : normal · 1 : résolution réduite, 30 img/s · 2 : basse résolution, 15 img/s, s'endort vite · 3 : image fixe (redessinée seulement si on y touche)
+ On mesure le temps où la page est bloquée (tâches longues) pendant que la figurine s'anime ; trop élevé → on descend d'un niveau. */
+const FG_LV=[{pr:1.25,fps:60,idle:30000},{pr:.9,fps:30,idle:15000},{pr:.65,fps:15,idle:5000},{pr:.6,fps:10,idle:0}];
+function figEco(){try{return localStorage.getItem('mh-fig-eco')==='1'}catch(e){return false}}
+function figPR(px){const L=FG_LV[FG.lvl||0],dpr=devicePixelRatio||1;let pr=Math.min(dpr,IS_MOB?Math.min(1.6,L.pr*1.3):L.pr);
+ if(px&&px*pr*pr>1.6e6)pr=Math.sqrt(1.6e6/px);return Math.max(.5,pr)}
+function figDegrade(why){if((FG.lvl||0)>=3)return;FG.lvl=(FG.lvl||0)+1;FG.lvlWhy=why;FG.blk=0;FG.blkT=performance.now();figSize();console.info('figurine : niveau',FG.lvl,why)}
+FG.blk=0;FG.blkT=0;
+try{new PerformanceObserver(l=>{if(!FG.animating)return;l.getEntries().forEach(e=>{FG.blk+=Math.max(0,e.duration-50)})}).observe({type:'longtask',buffered:false})}catch(e){}
+function figGovern(now){if(!FG.blkT){FG.blkT=now;FG.blk=0;FG.nDraw=0;return}const span=now-FG.blkT;if(span<2000)return;
+ const ratio=FG.blk/span,fps=FG.nDraw*1000/span,want=FG_LV[FG.lvl||0].fps;FG.blk=0;FG.nDraw=0;FG.blkT=now;FG.fps=Math.round(fps);
+ if(ratio>.3)figDegrade('page bloquée '+Math.round(ratio*100)+' %');else if(fps<want*.75)figDegrade(Math.round(fps)+' images/s au lieu de '+want)}
 function figReq(){if(FG.raf||!FG.r)return;FG.raf=requestAnimationFrame(figDraw)}
 function figDraw(){FG.raf=0;if(!FG.r||!FG.canvas.isConnected||document.hidden||!FG.vis)return;figDrawNow()}
 function figDrawNow(){if(typeof figSky==='function'&&AV.disco)figSky();

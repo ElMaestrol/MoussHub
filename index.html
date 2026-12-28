@@ -344,7 +344,7 @@ nav{background:var(--bg)}
  .app.open nav{transform:none;box-shadow:12px 0 40px rgba(0,0,0,.18)}
  .app:not(.pin) .navt{display:grid;place-items:center;position:fixed;top:18px;left:18px;z-index:24;width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.06)}
  .navt svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
- .app.open .navsc{display:block;position:fixed;inset:0;z-index:25;background:rgba(10,12,20,.28);backdrop-filter:blur(2px)}
+ .app.open .navsc{display:block;position:fixed;inset:0;z-index:25;background:rgba(10,12,20,.22)}
  .app:not(.pin) main{padding-left:max(4vw,84px);margin:0 auto}
 }
 /*@@PERSOCSS@@*/
@@ -423,7 +423,7 @@ function dueLabel(due){if(!due)return'';const n=dayDiff(parseD(due));if(n<0)retu
 /* ---------- views ---------- */
 const HW=[['meteo','Météo'],['jour','Révisions du jour'],['taches','À faire cette semaine'],['examens','Prochains examens'],['temps',"Temps d'étude"],['avancement','Où j\'en suis dans mes cours'],['news','Nouveautés'],['agenda','Agenda'],['perso','Aujourd\'hui perso']];
 function homeCfg(){const h=(S.meta.settings||{}).home||{},o=(h.order||[]).filter(k=>HW.some(([x])=>x===k));HW.forEach(([k])=>{if(!o.includes(k)){if(k==='meteo'&&o.length)o.splice(1,0,k);else o.push(k)}});return{order:o,hide:h.hide||['avancement']}}
-const WICO={'Prochains examens':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>','À faire cette semaine':'<path d="M5 12l4 4L19 7"/>',"Temps d'étude":'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',"Où j'en suis":'<path d="M4 19l5-6 4 3 7-9"/>','Nouveautés':'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>','Agenda':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>','Révisions du jour':'<path d="M4 19V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/>'};
+const WICO={"Aujourd'hui perso":'<circle cx="12" cy="5" r="2.2"/><path d="M12 8v6M8 11l4-2 4 2M9 21l3-7 3 7"/>','Prochains examens':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>','À faire cette semaine':'<path d="M5 12l4 4L19 7"/>',"Temps d'étude":'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',"Où j'en suis":'<path d="M4 19l5-6 4 3 7-9"/>','Nouveautés':'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>','Agenda':'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>','Révisions du jour':'<path d="M4 19V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/>'};
 const wh=(c,t,extra)=>`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 class="wh" style="margin:0"><i style="background:${c}">${WICO[t]?`<svg viewBox="0 0 24 24">${WICO[t]}</svg>`:''}</i>${t}</h2>${extra||''}</div>`;
 function vHome(){
  const ex=exams(),fut=ex.filter(e=>e.d>new Date()),first=fut[0];
@@ -468,11 +468,12 @@ function meteoLoad(){if(meteo&&Date.now()-meteoAt<1800000)return;meteoAt=Date.no
  const url='https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=4&timezone=Europe%2FParis';
  const done=d=>{if(!d||!d.current){meteo={err:1};return}meteo=d;try{localStorage.setItem('mh-meteo',JSON.stringify({at:Date.now(),d}))}catch(e){}const el=document.getElementById('meteo');if(el)el.outerHTML=meteoCard()};
  const viaSrv=()=>{try{google.script.run.withSuccessHandler(t=>{try{done(JSON.parse(t))}catch(e){done(null)}}).withFailureHandler(()=>done(null)).weather(lat,lon)}catch(e){done(null)}};
- fetch(url).then(r=>r.ok?r.json():Promise.reject()).then(done,viaSrv)}
+ const ac=window.AbortController?new AbortController():null;const to=setTimeout(()=>ac&&ac.abort(),6000);fetch(url,ac?{signal:ac.signal}:{}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{clearTimeout(to);done(d)},()=>{clearTimeout(to);viaSrv()})}
 function meteoCard(){meteoLoad();const st=S.meta.settings||{};
  if(!meteo||meteo.err)return`<section class="card wc meteo" id="meteo" style="--c:#0ea5e9"><div class="row" style="justify-content:space-between"><b>Météo</b><small class="mut">${meteo?'indisponible pour le moment':'chargement…'}</small></div></section>`;
  const c=meteo.current,dl=meteo.daily,[ic,lab,k]=WMO(c.weather_code),night=!c.is_day,rain=dl.precipitation_probability_max[0]||0;
- const tip=rain>=50?'☂️ Prends un parapluie aujourd\'hui.':(c.temperature_2m>=8&&c.temperature_2m<=24&&rain<30&&!night)?'🏃 Temps idéal pour un cardio dehors.':c.temperature_2m<3?'🧣 Il fait froid : couvre-toi bien.':c.temperature_2m>28?'💧 Chaleur : pense à boire.':'';
+ const wet=k==='rain'||k==='snow'||k==='storm';
+ const tip=k==='storm'?'⛈️ Orage en ce moment : reste à l\'abri.':k==='snow'?'🧣 Il neige : couvre-toi bien.':wet?'☂️ Il pleut en ce moment : prends un parapluie, cardio plutôt en salle.':rain>=50?'☂️ Pluie probable aujourd\'hui : prends un parapluie.':(!wet&&c.temperature_2m>=8&&c.temperature_2m<=24&&rain<30&&!night)?'🏃 Temps idéal pour un cardio dehors.':c.temperature_2m<3?'🧣 Il fait froid : couvre-toi bien.':c.temperature_2m>28?'💧 Chaleur : pense à boire.':'';
  return`<section class="card wc meteo ${night?'night':k}" id="meteo"><div class="mt"><span class="mic">${night&&k==='sun'?'🌙':ic}</span><div><b class="mtt">${Math.round(c.temperature_2m)}°</b><small>${esc(night&&k==='sun'?'Nuit dégagée':lab)} · ressenti ${Math.round(c.apparent_temperature)}°</small><small>${esc(st.ville||'Cergy')} · min ${Math.round(dl.temperature_2m_min[0])}° · max ${Math.round(dl.temperature_2m_max[0])}° · pluie ${rain} %</small></div></div>
  <div class="mdays">${[1,2,3].map(i=>`<div><small>${esc(fmtD(parseD(dl.time[i]),{weekday:'short'}).replace('.',''))}</small><span>${WMO(dl.weather_code[i])[0]}</span><b>${Math.round(dl.temperature_2m_max[i])}°</b><small>${Math.round(dl.temperature_2m_min[i])}°</small></div>`).join('')}</div>
  ${tip?`<p class="mtip">${tip}</p>`:''}</section>`}
@@ -1094,7 +1095,7 @@ function watchNews(){if(!mcp)return;
  const u=(S.meta.settings||{}).moodleIcs;
  if(u&&!mdw)try{mdw=mcp.watchTool('Moodle','events',{url:u},ev=>{
   if(ev?.type==='data'){let seen={};try{seen=JSON.parse(localStorage.getItem('mh-moodle')||'{}')}catch(e){}const first=!Object.keys(seen).length,now=Date.now();
-   const l=((ev.result?.payload||{}).events||[]).map(x=>{const o=seen[x.uid];if(!o)seen[x.uid]={s:x.start,n:first?0:now,c:0};else if(o.s!==x.start){o.s=x.start;o.c=now}const z=seen[x.uid];return{...x,d:new Date(x.start),isNew:z.n&&now-z.n<3*864e5,chg:z.c&&now-z.c<3*864e5}});
+   const l=((ev.result?.payload||{}).events||[]).map(x=>{const o=seen[x.uid];if(!o)seen[x.uid]={s:x.start,n:first?0:now,c:0};else if(o.s!==x.start){o.s=x.start;o.c=now}const z=seen[x.uid];const d0=new Date(x.start);return{...x,d:d0,allDay:x.allDay||(d0.getUTCHours()===0&&d0.getUTCMinutes()===0),isNew:z.n&&now-z.n<3*864e5,chg:z.c&&now-z.c<3*864e5}});
    try{localStorage.setItem('mh-moodle',JSON.stringify(seen))}catch(e){}moodle={l}}
   else if(ev?.type==='error')moodle={err:ev.error?.code||'erreur'};const el=document.getElementById('news');if(el)el.innerHTML=newsHTML()},{refetchInterval:1800000})}catch(e){moodle={err:'erreur'}}}
 function newsHTML(){const st=S.meta.settings||{};let h='';
@@ -1142,7 +1143,7 @@ render(true);
  const to=setTimeout(()=>{if(!synced){syncMsg='Synchronisation lente… tes données peuvent ne pas être à jour';render()}},10000);
  try{db=await cl.use('db')}catch(e){db=null}
  if(!db){clearTimeout(to);syncMsg='Synchronisation indisponible';render();}
- else{let n=0;COLS.forEach(c=>{let first=true;db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});const same=!first&&JSON.stringify(o)===JSON.stringify(S[c]);if(same)return;S[c]=o;if(first&&!snap.metadata.fromCache){first=false;if(++n===COLS.length){synced=true;clearTimeout(to);syncMsg='Synchronisé';migrate()}}render()},err=>{clearTimeout(to);syncMsg='Erreur de synchronisation ('+(err?.code||'?')+')';render()})})}
+ else{let n=0;COLS.forEach(c=>{let first=true;db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data()});const same=!first&&JSON.stringify(o)===JSON.stringify(S[c]);if(same)return;S[c]=o;if(first&&!snap.metadata.fromCache){first=false;if(++n===COLS.length){synced=true;if(!window.__mhReady)window.__mhReady=performance.now();clearTimeout(to);syncMsg='Synchronisé';migrate()}}render()},err=>{clearTimeout(to);syncMsg='Erreur de synchronisation ('+(err?.code||'?')+')';render()})})}
  try{mcp=await cl.use('mcp')}catch(e){mcp=null}
  if(mcp){const go=()=>{watchAgenda();render()};let w=0;const iv=setInterval(()=>{if(synced||++w>16){clearInterval(iv);go()}},250)}
 })();

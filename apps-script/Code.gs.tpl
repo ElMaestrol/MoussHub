@@ -365,7 +365,9 @@ function moodleEvents(url) {
     if (m[7]) d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]));
     else { try { d = Utilities.parseDate(m[1] + '-' + m[2] + '-' + m[3] + ' ' + (m[4] || '00') + ':' + (m[5] || '00'), tz, 'yyyy-MM-dd HH:mm'); } catch (e) { d = Utilities.parseDate(m[1] + '-' + m[2] + '-' + m[3] + ' ' + (m[4] || '00') + ':' + (m[5] || '00'), 'Europe/Paris', 'yyyy-MM-dd HH:mm'); } }
     if (d.getTime() < now - 2 * 864e5 || d.getTime() > now + 90 * 864e5) return;
-    out.push({ uid: get('UID'), t: unesc(get('SUMMARY')), cat: unesc(get('CATEGORIES')), start: d.toISOString(), allDay: allDay });
+    // Moodle exporte les événements « sans heure » (ex. Présence) à 00:00 UTC, soit 01h00 à Paris : on les affiche sans heure
+    const day = allDay || (d.getUTCHours() === 0 && d.getUTCMinutes() === 0);
+    out.push({ uid: get('UID'), t: unesc(get('SUMMARY')), cat: unesc(get('CATEGORIES')), start: d.toISOString(), allDay: day });
   });
   out.sort((a, b) => a.start.localeCompare(b.start));
   return JSON.stringify({ events: out.slice(0, 80) });

@@ -151,12 +151,14 @@ function avPose(now){const R=AV.R;if(!R)return;const t=now/1000,dt=Math.min(.1,(
  for(const mk in M)avMorph(mk,Math.max(0,Math.min(1,M[mk]||0)));
  AV.model.position.y=y;AV.root.position.y=0;AV.model.rotation.y=yaw*D2R;AV.breath=br2}
 function avLoop(){if(AV.raf)return;let last=0;const step=now=>{AV.raf=0;if(!AV.ready)return;
-  const idle=!AV.act&&now-AV.lastInt>45000,vis=FG.vis&&FG.canvas&&FG.canvas.isConnected&&!document.hidden&&FG.mode!=='scan';
-  if(vis&&!idle&&now-last>(IS_MOB?33:16)){last=now;avPose(now);avBreathUI();figDrawNow()}
+  const L=FG_LV[FG.lvl||0],menu=document.getElementById('app')?.classList.contains('open');
+  const idle=!AV.act&&now-AV.lastInt>L.idle&&now-(AV.stanceT||0)>1500,vis=FG.vis&&FG.canvas&&FG.canvas.isConnected&&!document.hidden&&FG.mode!=='scan'&&!menu;
+  FG.animating=vis&&!idle;
+  if(FG.animating){if(now-last>=1000/L.fps-2){last=now;const t0=performance.now();avPose(now);avBreathUI();figDrawNow();FG.blk+=performance.now()-t0;FG.nDraw=(FG.nDraw||0)+1}figGovern(now)}else FG.blkT=0;
   AV.raf=requestAnimationFrame(step)};AV.raf=requestAnimationFrame(step)}
 function avWake(){AV.lastInt=performance.now()}
 const STANCE_SAY={flex:['Force et régularité.','Ça paie, les séances !','On lâche rien.'],garde:['En garde.','Menton rentré, mains hautes.','Jab, cross.'],repos:[]};
-function avStance(k,quiet){if(!AV.ready||!STANCES[k])return false;avWake();if(AV.act&&AV.act.k==='respire')avBreathEnd();if(AV.act&&AV.act.k!=='hoche')AV.act=null;AV.stance=k;if(!quiet&&STANCE_SAY[k].length)avSay(pick(STANCE_SAY[k]));
+function avStance(k,quiet){if(!AV.ready||!STANCES[k])return false;avWake();if(AV.act&&AV.act.k==='respire')avBreathEnd();if(AV.act&&AV.act.k!=='hoche')AV.act=null;AV.stance=k;AV.stanceT=performance.now();if(!quiet&&STANCE_SAY[k].length)avSay(pick(STANCE_SAY[k]));
  document.querySelectorAll('.figact [data-a="pact"]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));return true}
 function avDo(k,opt={}){if(STANCES[k])return avStance(k,opt.quiet);if(!AV.ready)return false;const a=ACTS[k];if(!a)return false;avWake();
  if(AV.act&&AV.act.k==='respire'&&k!=='respire')avBreathEnd();
